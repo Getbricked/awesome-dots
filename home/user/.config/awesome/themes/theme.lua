@@ -25,6 +25,7 @@ theme.fg_minimize = "#ffffff"
 
 theme.layout_tile = themes_path .. "default/layouts/tilew.png"
 theme.layout_floating = themes_path .. "default/layouts/floatingw.png"
+theme.layout_scrolling = themes_path .. "default/layouts/fairhw.png"
 
 theme.useless_gap = dpi(0)
 theme.border_width = dpi(1)

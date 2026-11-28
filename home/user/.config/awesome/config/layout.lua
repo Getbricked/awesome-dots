@@ -1,12 +1,15 @@
 local awful = require("awful")
+local scrolling = require("config.layout.scrolling")
 
 awful.layout.layouts = {
+	scrolling,
 	awful.layout.suit.tile,
 	awful.layout.suit.floating,
 }
 
 for s in screen do
 	for _, t in pairs(s.tags) do
+		t.layout = scrolling
 		t.master_width_factor = 0.5
 	end
 end

@@ -7,6 +7,7 @@ local screen = require("awful.screen")
 local spawn = require("awful.spawn")
 local gears = require("gears")
 local settings = require("config.settings")
+local scrolling = require("config.layout.scrolling")
 
 local super = "Mod4"
 local alt = "Mod1"
@@ -306,6 +307,8 @@ keyboard.append_global_keybindings({
 			local t = awful.screen.focused().selected_tag
 			if c.floating or (t and t.layout == awful.layout.suit.floating) then
 				c:relative_move(80, 0, -160, 0)
+			elseif t and t.layout == scrolling then
+				scrolling.adjust(t, -0.05)
 			else
 				tag.incmwfact(-0.05)
 			end
@@ -318,6 +321,8 @@ keyboard.append_global_keybindings({
 			local t = awful.screen.focused().selected_tag
 			if c.floating or (t and t.layout == awful.layout.suit.floating) then
 				c:relative_move(-80, 0, 160, 0)
+			elseif t and t.layout == scrolling then
+				scrolling.adjust(t, 0.05)
 			else
 				tag.incmwfact(0.05)
 			end
