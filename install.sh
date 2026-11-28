@@ -1,20 +1,17 @@
 #!/bin/bash
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 
 SOURCE_USER_DIR="$SCRIPT_DIR/home/user"
-SOURCE_CONFIG_DIR="$SOURCE_USER_DIR/.config"
-DEST_HOME="/home/$USER"
-DEST_CONFIG_DIR="$DEST_HOME/.config"
+DEST_HOME="$HOME"
 
-echo "Copying .xinitrc and .zshrc to $DEST_HOME..."
-cp "$SOURCE_USER_DIR/.xinitrc" "$DEST_HOME/"
-cp "$SOURCE_USER_DIR/.zshrc" "$DEST_HOME/"
-echo "Files copied."
+[ -d "$SOURCE_USER_DIR" ] || {
+  echo "Source directory not found: $SOURCE_USER_DIR" >&2
+  exit 1
+}
 
-echo "Copying configuration folders from $SOURCE_CONFIG_DIR to $DEST_CONFIG_DIR..."
-mkdir -p "$DEST_CONFIG_DIR"
-cp -r "$SOURCE_CONFIG_DIR"/* "$DEST_CONFIG_DIR/"
-echo "Configuration folders copied."
-
+echo "Copying configs from $SOURCE_USER_DIR to $DEST_HOME..."
+mkdir -p "$DEST_HOME/.config"
+cp -r "$SOURCE_USER_DIR/." "$DEST_HOME/"
 echo "Setup script finished."
