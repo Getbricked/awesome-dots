@@ -206,6 +206,29 @@ ruled.client.connect_signal("request::rules", function()
 	end
 end)
 
+-- Awesome treats maximized clients as implicitly floating, so they escape the
+-- tiling layout and keep a full-screen geometry. Clients killed while
+-- fullscreen (e.g. Firefox session restore) come back maximized like this.
+local function unmaximize(c)
+	if c.fullscreen then
+		return
+	end
+	local t = c.first_tag
+	if t and t.layout == awful.layout.suit.floating then
+		return
+	end
+	if c.maximized or c.maximized_horizontal or c.maximized_vertical then
+		c.maximized = false
+		c.maximized_horizontal = false
+		c.maximized_vertical = false
+	end
+end
+
+client.connect_signal("manage", unmaximize)
+client.connect_signal("property::maximized", unmaximize)
+client.connect_signal("property::maximized_horizontal", unmaximize)
+client.connect_signal("property::maximized_vertical", unmaximize)
+
 -- Center every floating client on its screen
 client.connect_signal("manage", function(c)
 	if c.floating then

@@ -16,6 +16,7 @@ local shift = "Shift"
 
 local lockscreen = require("config.lockscreen")
 local dashboard = require("config.dashboard")
+local notification_center = require("config.notification_center")
 local keybinds_help = require("config.keybinds_help")
 local wallpaper = require("config.wallpaper")
 local calendar = require("wibar.widget.calendar")
@@ -71,6 +72,10 @@ keyboard.append_global_keybindings({
 
 	key({ super }, "a", function()
 		dashboard.toggle()
+	end),
+
+	key({ super }, "p", function()
+		notification_center.toggle()
 	end),
 
 	key({ super }, "h", function()
@@ -481,7 +486,17 @@ end, "mouse.move")
 client.connect_signal("request::default_keybindings", function()
 	keyboard.append_client_keybindings({
 		key({ super }, "f", function(c)
-			c.fullscreen = not c.fullscreen
+			if c.fullscreen then
+				c.fullscreen = false
+				-- Clients reopened from a fullscreen state may come back maximized,
+				-- which awesome treats as floating and keeps out of the layout.
+				c.maximized = false
+				c.maximized_horizontal = false
+				c.maximized_vertical = false
+				awful.layout.arrange(c.screen)
+			else
+				c.fullscreen = true
+			end
 			c:raise()
 		end),
 

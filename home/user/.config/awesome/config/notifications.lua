@@ -9,6 +9,65 @@ local M = {}
 
 local notification_ids = {}
 
+M.history = {}
+
+local function history_changed()
+	if M.on_history_changed then
+		M.on_history_changed()
+	end
+end
+
+local function record(n)
+	local existing
+	for i, e in ipairs(M.history) do
+		if e.id == n.id then
+			existing = i
+			break
+		end
+	end
+	if existing then
+		table.remove(M.history, existing)
+	end
+
+	local ok, clients = pcall(n.get_clients, n)
+	table.insert(M.history, 1, {
+		id = n.id,
+		title = n.title or "",
+		text = n.message or "",
+		app_name = n.app_name or "",
+		urgency = n.urgency or "normal",
+		time = os.time(),
+		clients = ok and clients or {},
+	})
+	history_changed()
+end
+
+function M.get_history()
+	return M.history
+end
+
+function M.remove(index)
+	if M.history[index] then
+		table.remove(M.history, index)
+		history_changed()
+	end
+end
+
+function M.remove_id(id)
+	for i, e in ipairs(M.history) do
+		if e.id == id then
+			table.remove(M.history, i)
+			history_changed()
+			return
+		end
+	end
+end
+
+function M.clear()
+	M.history = {}
+	history_changed()
+end
+
 function M.notify(category, title, text, extra)
 	local opts = {
 		title = title,
@@ -42,6 +101,12 @@ rnotification.connect_signal("request::rules", function()
 end)
 
 naughty.connect_signal("request::display", function(n)
+	record(n)
+	n:connect_signal("destroyed", function(_, reason)
+		if reason == naughty.notification_closed_reason.dismissed_by_user then
+			M.remove_id(n.id)
+		end
+	end)
 	naughty.layout.box({ notification = n })
 	-- Keep the notification alive while the mouse hovers it.
 	local w = n.widget

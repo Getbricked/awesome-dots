@@ -6,6 +6,16 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 
 ![awesome](https://getbricked.github.io/awesome.png)
 
+## Notification Center
+
+`Mod + p` (or right-click the date/time in the top bar) opens a panel at the top middle (1/4 monitor width, 75% height, drop-down animation) that keeps every notification for the session, not just the popups that already expired.
+
+- Scrollable list (mouse wheel); thin scrollbar on the right edge.
+- Click a notification to jump to the app that sent it and remove it from the list (KDE Connect notifications are only removed).
+- `✕` button on each row removes that notification.
+- Clear-all and Do-Not-Disturb buttons in the header (DND mirrors the dashboard toggle).
+- History resets when AwesomeWM restarts.
+
 ## Keybinds
 
 ### Launchers
@@ -103,6 +113,7 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 | `Mod + l` | Lock screen |
 | `Mod + n` | Nightmode (redshift -O 4500) |
 | `Mod + Shift + b` | Toggle top bar (wibar) |
+| `Mod + p` | Notification center (recent + older notifications) |
 | `Mod + h` | Keybinds help |
 
 ### Mouse
@@ -110,6 +121,8 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 | Action | Function |
 |---|---|
 | Right-click on desktop | Application launcher (rofi) |
+| Left-click date/time | Calendar |
+| Right-click date/time | Notification center |
 | Scroll up/down on desktop | Previous/next tag |
 | `Mod + Left click` | Move window |
 | `Mod + Right click` | Resize window |

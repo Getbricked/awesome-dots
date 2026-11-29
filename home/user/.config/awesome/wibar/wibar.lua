@@ -13,11 +13,14 @@ local network_widget = require("wibar.widget.network")
 local create_taglist = require("wibar.widget.tag")
 local create_layoutbox = require("wibar.widget.layout")
 local calendar = require("wibar.widget.calendar")
+local notification_center = require("config.notification_center")
 
 local mytextclock = wibox.widget.textclock()
 mytextclock:connect_signal("button::press", function(_, _, _, button)
 	if button == 1 then
 		calendar.toggle()
+	elseif button == 3 then
+		notification_center.toggle()
 	end
 end)
 

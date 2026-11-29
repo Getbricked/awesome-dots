@@ -46,6 +46,8 @@ local sections_left = {
 	} },
 	{ "Mouse", {
 		{ "", "Right-click on desktop: app launcher (rofi)" },
+		{ "", "Left-click date/time: calendar" },
+		{ "", "Right-click date/time: notification center" },
 		{ "", "Scroll on desktop: previous/next tag" },
 		{ "", "Mod + Left click: move window" },
 		{ "", "Mod + Right click: resize window" },
@@ -81,6 +83,7 @@ local sections_right = {
 		{ "Mod + l", "Lock screen" },
 		{ "Mod + n", "Nightmode toggle" },
 		{ "Mod + a", "Dashboard" },
+		{ "Mod + p", "Notification center" },
 		{ "Mod + c", "Calendar" },
 		{ "Mod + w", "Wallpaper picker" },
 		{ "Mod + Shift + b", "Toggle top bar (wibar)" },
