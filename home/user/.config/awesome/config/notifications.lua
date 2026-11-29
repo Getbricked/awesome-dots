@@ -61,7 +61,10 @@ tag.connect_signal("property::layout", function(t)
 		return
 	end
 	local name = awful.layout.getname(t.layout) or "unknown"
-	M.notify("layout", "Layout", (name:gsub("^%l", string.upper)))
+	if name == "tile" then
+		name = "master"
+	end
+	M.notify("layout", "Layout", (name:gsub("^%l", string.upper)), { position = "top_middle" })
 end)
 
 local function clean(s)
