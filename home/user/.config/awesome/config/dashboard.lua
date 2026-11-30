@@ -8,6 +8,7 @@ local wibox = require("wibox")
 local naughty = require("naughty")
 local lockscreen = require("config.lockscreen")
 local popup = require("config.popup")
+local animation = require("config.animation")
 
 local dashboard = {}
 
@@ -526,7 +527,7 @@ function dashboard.show()
 		dashboard_visible = true
 		dashboard_wibox.y = dashboard_wibox.screen.workarea.y - dashboard_wibox.height
 		dashboard_wibox.visible = true
-		popup.animate_y(dashboard_wibox, 30)
+		animation.slide_y(dashboard_wibox, 30)
 	end
 end
 
@@ -536,7 +537,7 @@ function dashboard.hide()
 	end
 	dashboard_visible = false
 	popup.hide()
-	popup.animate_y(dashboard_wibox, dashboard_wibox.screen.workarea.y - dashboard_wibox.height, function()
+	animation.slide_y(dashboard_wibox, dashboard_wibox.screen.workarea.y - dashboard_wibox.height, function()
 		dashboard_wibox.visible = false
 	end)
 end

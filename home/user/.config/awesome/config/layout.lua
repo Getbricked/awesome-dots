@@ -1,4 +1,5 @@
 local awful = require("awful")
+local animation = require("config.animation")
 local scrolling = require("config.layout.scrolling")
 
 awful.layout.layouts = {
@@ -6,6 +7,14 @@ awful.layout.layouts = {
 	awful.layout.suit.tile,
 	awful.layout.suit.floating,
 }
+
+-- Animate column swaps in the master/tile layout too.
+local tile = awful.layout.suit.tile
+local tile_arrange = tile.arrange
+function tile.arrange(p)
+	tile_arrange(p)
+	animation.apply(p)
+end
 
 local cache_dir = os.getenv("HOME") .. "/.cache/awesome"
 local state_file = cache_dir .. "/layouts"

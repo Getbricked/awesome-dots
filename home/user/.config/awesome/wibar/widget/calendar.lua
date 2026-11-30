@@ -5,6 +5,7 @@ local palette = require("themes.mocha")
 local theme = require("themes.theme")
 local wibox = require("wibox")
 local popup = require("config.popup")
+local animation = require("config.animation")
 
 local calendar = {}
 
@@ -385,7 +386,7 @@ function calendar.show()
 		cal_wibox.y = cal_wibox.screen.workarea.y - cal_wibox.height
 		cal_wibox.visible = true
 		visible = true
-		popup.animate_y(cal_wibox, 30)
+		animation.slide_y(cal_wibox, 30)
 	end
 end
 
@@ -396,7 +397,7 @@ function calendar.hide()
 	popup.hide()
 	if cal_wibox and visible then
 		visible = false
-		popup.animate_y(cal_wibox, cal_wibox.screen.workarea.y - cal_wibox.height, function()
+		animation.slide_y(cal_wibox, cal_wibox.screen.workarea.y - cal_wibox.height, function()
 			cal_wibox.visible = false
 		end)
 	end

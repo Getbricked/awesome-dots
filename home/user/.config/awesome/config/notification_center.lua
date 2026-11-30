@@ -9,6 +9,7 @@ local markup = require("naughty.widget._markup").set_markup
 local naughty = require("naughty")
 local popup = require("config.popup")
 local notifications = require("config.notifications")
+local animation = require("config.animation")
 
 local M = {}
 
@@ -22,45 +23,18 @@ local THUMB_W = 4
 local THUMB_RESERVE = THUMB_W + 4
 local BAR_W = 3
 local TOP_GAP = 12
-local ANIM_FRAMES = 12
-local ANIM_INTERVAL = 0.016
 
 local panel, header, header_text, list, area, thumb, view
 local visible = false
 local content_w = 0
 local row_w = 0
-local anim_gen = 0
 local ALPHA = "80"
 
 local function animate_y(to_y, done)
 	if not panel then
 		return
 	end
-	anim_gen = anim_gen + 1
-	local gen = anim_gen
-	local from_y = panel.y
-	local frame = 0
-	local timer
-	timer = gears.timer({
-		timeout = ANIM_INTERVAL,
-		autostart = true,
-		callback = function()
-			if gen ~= anim_gen then
-				timer:stop()
-				return
-			end
-			frame = frame + 1
-			local p = math.min(1, frame / ANIM_FRAMES)
-			local eased = 1 - (1 - p) ^ 3
-			panel.y = math.floor(from_y + (to_y - from_y) * eased)
-			if p >= 1 then
-				timer:stop()
-				if done then
-					done()
-				end
-			end
-		end,
-	})
+	animation.slide_y(panel, to_y, done)
 end
 
 local function scroll_by(delta)

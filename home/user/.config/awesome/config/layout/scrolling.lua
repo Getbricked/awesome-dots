@@ -1,5 +1,5 @@
 local awful = require("awful")
-local animate = require("config.layout.animate")
+local animation = require("config.animation")
 
 local M = { name = "scrolling" }
 
@@ -8,8 +8,8 @@ local MIN_FACTOR, MAX_FACTOR = 0.2, 1.0
 
 local state = setmetatable({}, { __mode = "k" })
 local widths = setmetatable({}, { __mode = "k" })
-local offsets = setmetatable({}, { __mode = "k" })
-local pre_swap = setmetatable({}, { __mode = "k" })
+local slides = setmetatable({}, { __mode = "k" })
+local last_tag = setmetatable({}, { __mode = "k" })
 
 local function get_state(t)
 	local s = state[t]
@@ -58,48 +58,19 @@ function M.arrange(p)
 	clamp(t, total)
 
 	local x = 0
+	local slide = slides[t]
+	local sx = slide and slide.v or 0
 	for _, c in ipairs(cls) do
 		local cw = col_width(wa, n, c)
-		local ax = wa.x + x - s.x
-
-		local px = pre_swap[c]
-		if px then
-			pre_swap[c] = nil
-			local d = px - ax
-			if math.abs(d) > 1 then
-				local off = offsets[c]
-				if off then
-					off.v = d
-				else
-					off = { v = d }
-					offsets[c] = off
-				end
-				animate.to(off, "v", 0, function()
-					if c.valid then
-						awful.layout.arrange(c.screen)
-					end
-				end)
-				ax = ax + d
-			end
-		end
-
-		local off = offsets[c]
-		if off then
-			if math.abs(off.v) < 1 then
-				offsets[c] = nil
-			else
-				ax = ax + off.v
-			end
-		end
-
 		p.geometries[c] = {
-			x = ax,
+			x = wa.x + x - s.x + sx,
 			y = wa.y,
 			width = cw,
 			height = wa.height,
 		}
 		x = x + cw
 	end
+	animation.apply(p)
 end
 
 local function scroll_to(t, c)
@@ -135,7 +106,7 @@ local function scroll_to(t, c)
 	end
 	target = math.max(0, math.min(target, math.max(0, total - wa.width)))
 
-	animate.to(s, "x", target, function()
+	animation.tween(s, "x", target, function()
 		awful.layout.arrange(t.screen)
 	end)
 end
@@ -167,24 +138,6 @@ end
 
 client.connect_signal("focus", reveal)
 
-local function mark(c)
-	if not c or not c.valid or c.floating then
-		return
-	end
-	local t = c.first_tag
-	if t and t.selected and t.layout == M then
-		pre_swap[c] = c:geometry().x
-	end
-end
-
-client.connect_signal("swapped", function(c, other)
-	if awesome.startup then
-		return
-	end
-	mark(c)
-	mark(other)
-end)
-
 -- Insert a new window right after the focused one, like niri does.
 client.connect_signal("manage", function(c)
 	if awesome.startup then
@@ -204,7 +157,7 @@ client.connect_signal("manage", function(c)
 	if not prev or not prev.valid then
 		return
 	end
-	pre_swap[c] = nil -- a new window must not slide in from its rule placement
+	animation.pre_swap[c] = nil -- a new window must not slide in from its rule placement
 	local cls = tiled(t)
 	for i, o in ipairs(cls) do
 		if o == prev then
@@ -214,13 +167,36 @@ client.connect_signal("manage", function(c)
 			for j = #cls - 1, target, -1 do
 				c:swap(cls[j])
 			end
-			pre_swap[c] = nil
+			animation.pre_swap[c] = nil
 			if client.focus == c then
 				scroll_to(t, c)
 			end
 			return
 		end
 	end
+end)
+
+-- Slide the workspace in from the direction of travel on tag switch.
+tag.connect_signal("property::selected", function(t)
+	if not t.selected then
+		slides[t] = nil
+		return
+	end
+	local s = t.screen
+	local prev = last_tag[s]
+	last_tag[s] = t.index
+	if awesome.startup or t.layout ~= M then
+		return
+	end
+	local slide = slides[t]
+	if not slide then
+		slide = { v = 0 }
+		slides[t] = slide
+	end
+	slide.v = (prev and t.index < prev) and -s.workarea.width or s.workarea.width
+	animation.tween(slide, "v", 0, function()
+		awful.layout.arrange(s)
+	end)
 end)
 
 return M
