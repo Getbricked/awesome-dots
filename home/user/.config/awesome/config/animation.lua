@@ -1,14 +1,35 @@
 local gears = require("gears")
 local awful = require("awful")
 
-local M = {}
+-- ===== animation config =====
+local M = {
+	enabled = true, -- false = every animation is instant
 
--- Central animation tuning.
-M.speed = {
-	default = 0.35, -- layout tween factor (lower = slower): scroll, swaps, tag slide
+	-- layout animation: focus scroll, column swaps, tag slide
+	speed = 0.35, -- per-tick factor: lower = slower/smoother, higher = snappier
+	interval = 0.016, -- tick length in seconds (also the popup frame rate)
+
+	-- popup slide: dashboard / calendar / notification center
+	popup = {
+		frames = 14, -- duration = frames * interval
+		easing = "in_out_cubic", -- "linear" | "out_cubic" | "in_out_cubic" | "out_quint"
+	},
 }
-M.popup_frames = 14
-M.popup_interval = 0.016
+
+local easings = {
+	linear = function(p)
+		return p
+	end,
+	out_cubic = function(p)
+		return 1 - (1 - p) ^ 3
+	end,
+	in_out_cubic = function(p)
+		return p < 0.5 and 4 * p * p * p or 1 - (-2 * p + 2) ^ 3 / 2
+	end,
+	out_quint = function(p)
+		return 1 - (1 - p) ^ 5
+	end,
+}
 
 local tweens = setmetatable({}, { __mode = "k" })
 local offsets = setmetatable({}, { __mode = "k" })
@@ -16,14 +37,21 @@ local offsets = setmetatable({}, { __mode = "k" })
 -- Pending geometry transition for a client after a layout reorder (swap).
 M.pre_swap = setmetatable({}, { __mode = "k" })
 
--- Ease-in-out cubic.
-function M.ease_in_out_cubic(p)
-	return p < 0.5 and 4 * p * p * p or 1 - (-2 * p + 2) ^ 3 / 2
-end
-
 -- Animate obj[field] toward target. Calls on_frame after each update.
--- `speed` is the per-tick easing factor (lower = slower/smoother).
+-- `speed` overrides M.speed for this call.
 function M.tween(obj, field, target, on_frame, speed)
+	if not M.enabled then
+		obj[field] = target
+		local tw = tweens[obj]
+		if tw and tw.timer.started then
+			tw.timer:stop()
+		end
+		if on_frame then
+			on_frame()
+		end
+		return
+	end
+
 	if math.abs(target - obj[field]) < 1 then
 		obj[field] = target
 		if on_frame then
@@ -34,9 +62,9 @@ function M.tween(obj, field, target, on_frame, speed)
 
 	local tw = tweens[obj]
 	if not tw then
-		tw = { field = field, speed = M.speed.default }
+		tw = { field = field, speed = M.speed }
 		tw.timer = gears.timer({
-			timeout = M.popup_interval,
+			timeout = M.interval,
 			autostart = false,
 			callback = function()
 				local diff = tw.target - obj[tw.field]
@@ -56,21 +84,30 @@ function M.tween(obj, field, target, on_frame, speed)
 
 	tw.target = target
 	tw.on_frame = on_frame
-	tw.speed = speed or M.speed.default
+	tw.speed = speed or M.speed
 	if not tw.timer.started then
 		tw.timer:start()
 	end
 end
 
--- Slide a wibox vertically (popups) with ease-in-out.
+-- Slide a wibox vertically (popups).
 function M.slide_y(w, to_y, done)
 	w._anim_gen = (w._anim_gen or 0) + 1
+	if not M.enabled then
+		w.y = to_y
+		if done then
+			done()
+		end
+		return
+	end
+
 	local gen = w._anim_gen
+	local ease = easings[M.popup.easing] or easings.in_out_cubic
 	local from_y = w.y
 	local frame = 0
 	local timer
 	timer = gears.timer({
-		timeout = M.popup_interval,
+		timeout = M.interval,
 		autostart = true,
 		callback = function()
 			if gen ~= w._anim_gen then
@@ -78,9 +115,8 @@ function M.slide_y(w, to_y, done)
 				return
 			end
 			frame = frame + 1
-			local p = math.min(1, frame / M.popup_frames)
-			local eased = M.ease_in_out_cubic(p)
-			w.y = math.floor(from_y + (to_y - from_y) * eased)
+			local p = math.min(1, frame / M.popup.frames)
+			w.y = math.floor(from_y + (to_y - from_y) * ease(p))
 			if p >= 1 then
 				timer:stop()
 				if done then
@@ -119,36 +155,41 @@ end)
 -- Call after the layout has filled it (works for any layout).
 function M.apply(p)
 	for c, g in pairs(p.geometries) do
-		local m = M.pre_swap[c]
-		if m then
+		if not M.enabled then
 			M.pre_swap[c] = nil
-			local dx, dy = m.x - g.x, m.y - g.y
-			local dw, dh = m.width - g.width, m.height - g.height
-			local d = math.max(math.abs(dx), math.abs(dy), math.abs(dw), math.abs(dh))
-			if d > 1 then
-				local off = offsets[c]
-				if off then
-					off.dx, off.dy, off.dw, off.dh, off.t0, off.t = dx, dy, dw, dh, d, d
-				else
-					off = { dx = dx, dy = dy, dw = dw, dh = dh, t0 = d, t = d }
-					offsets[c] = off
-				end
-				M.tween(off, "t", 0, function()
-					if c.valid then
-						awful.layout.arrange(c.screen)
+			offsets[c] = nil
+		else
+			local m = M.pre_swap[c]
+			if m then
+				M.pre_swap[c] = nil
+				local dx, dy = m.x - g.x, m.y - g.y
+				local dw, dh = m.width - g.width, m.height - g.height
+				local d = math.max(math.abs(dx), math.abs(dy), math.abs(dw), math.abs(dh))
+				if d > 1 then
+					local off = offsets[c]
+					if off then
+						off.dx, off.dy, off.dw, off.dh, off.t0, off.t = dx, dy, dw, dh, d, d
+					else
+						off = { dx = dx, dy = dy, dw = dw, dh = dh, t0 = d, t = d }
+						offsets[c] = off
 					end
-				end)
+					M.tween(off, "t", 0, function()
+						if c.valid then
+							awful.layout.arrange(c.screen)
+						end
+					end)
+				end
 			end
-		end
 
-		local off = offsets[c]
-		if off then
-			if off.t < 1 then
-				offsets[c] = nil
-			else
-				local s = off.t / off.t0
-				g.x, g.y = g.x + off.dx * s, g.y + off.dy * s
-				g.width, g.height = g.width + off.dw * s, g.height + off.dh * s
+			local off = offsets[c]
+			if off then
+				if off.t < 1 then
+					offsets[c] = nil
+				else
+					local s = off.t / off.t0
+					g.x, g.y = g.x + off.dx * s, g.y + off.dy * s
+					g.width, g.height = g.width + off.dw * s, g.height + off.dh * s
+				end
 			end
 		end
 	end

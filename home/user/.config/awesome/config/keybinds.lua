@@ -381,12 +381,9 @@ keyboard.append_global_keybindings({
 			local s = screen.focused()
 			local tag = s.tags[index]
 			if tag then
+				-- Let the WM restore the tag's last focused client (and its
+				-- scroll offset) instead of forcing the first column.
 				tag:view_only()
-				local c = tag:clients()[1]
-				if c then
-					client.focus = c
-					c:raise()
-				end
 			end
 		end,
 	}),
