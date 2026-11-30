@@ -8,6 +8,8 @@ local MIN_FACTOR, MAX_FACTOR = 0.2, 1.0
 
 local state = setmetatable({}, { __mode = "k" })
 local widths = setmetatable({}, { __mode = "k" })
+local offsets = setmetatable({}, { __mode = "k" })
+local pre_swap = setmetatable({}, { __mode = "k" })
 
 local function get_state(t)
 	local s = state[t]
@@ -37,13 +39,9 @@ local function clamp(t, total)
 end
 
 local function tiled(t)
-	local cls = {}
-	for _, o in ipairs(t:clients()) do
-		if not o.floating and not o.minimized and not o.fullscreen then
-			cls[#cls + 1] = o
-		end
-	end
-	return cls
+	-- Must match layout.parameters' p.clients order exactly: screen client list,
+	-- not tag:clients() (a separate append-ordered array).
+	return awful.client.tiled(t.screen)
 end
 
 function M.arrange(p)
@@ -62,8 +60,40 @@ function M.arrange(p)
 	local x = 0
 	for _, c in ipairs(cls) do
 		local cw = col_width(wa, n, c)
+		local ax = wa.x + x - s.x
+
+		local px = pre_swap[c]
+		if px then
+			pre_swap[c] = nil
+			local d = px - ax
+			if math.abs(d) > 1 then
+				local off = offsets[c]
+				if off then
+					off.v = d
+				else
+					off = { v = d }
+					offsets[c] = off
+				end
+				animate.to(off, "v", 0, function()
+					if c.valid then
+						awful.layout.arrange(c.screen)
+					end
+				end)
+				ax = ax + d
+			end
+		end
+
+		local off = offsets[c]
+		if off then
+			if math.abs(off.v) < 1 then
+				offsets[c] = nil
+			else
+				ax = ax + off.v
+			end
+		end
+
 		p.geometries[c] = {
-			x = wa.x + x - s.x,
+			x = ax,
 			y = wa.y,
 			width = cw,
 			height = wa.height,
@@ -136,5 +166,61 @@ local function reveal(c)
 end
 
 client.connect_signal("focus", reveal)
+
+local function mark(c)
+	if not c or not c.valid or c.floating then
+		return
+	end
+	local t = c.first_tag
+	if t and t.selected and t.layout == M then
+		pre_swap[c] = c:geometry().x
+	end
+end
+
+client.connect_signal("swapped", function(c, other)
+	if awesome.startup then
+		return
+	end
+	mark(c)
+	mark(other)
+end)
+
+-- Insert a new window right after the focused one, like niri does.
+client.connect_signal("manage", function(c)
+	if awesome.startup then
+		return
+	end
+	if c.floating or c.minimized or c.fullscreen then
+		return
+	end
+	local t = c.first_tag
+	if not t or t.layout ~= M or not t.selected then
+		return
+	end
+	local prev = client.focus
+	if not prev or prev == c then
+		prev = awful.client.focus.history.get(c.screen, 1)
+	end
+	if not prev or not prev.valid then
+		return
+	end
+	pre_swap[c] = nil -- a new window must not slide in from its rule placement
+	local cls = tiled(t)
+	for i, o in ipairs(cls) do
+		if o == prev then
+			-- setslave already put c last; bubble it left so the tail shifts
+			-- right by one column instead of being rotated.
+			local target = math.min(i + 1, #cls)
+			for j = #cls - 1, target, -1 do
+				c:swap(cls[j])
+			end
+			pre_swap[c] = nil
+			if client.focus == c then
+				scroll_to(t, c)
+			end
+			return
+		end
+	end
+end)
 
 return M

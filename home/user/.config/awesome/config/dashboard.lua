@@ -524,15 +524,21 @@ function dashboard.show()
 	if dashboard_wibox then
 		popup.show(dashboard_wibox, dashboard.hide)
 		dashboard_visible = true
+		dashboard_wibox.y = dashboard_wibox.screen.workarea.y - dashboard_wibox.height
+		dashboard_wibox.visible = true
+		popup.animate_y(dashboard_wibox, 30)
 	end
 end
 
 function dashboard.hide()
-	if dashboard_wibox then
-		dashboard_wibox.visible = false
-		dashboard_visible = false
+	if not dashboard_wibox or not dashboard_visible then
+		return
 	end
+	dashboard_visible = false
 	popup.hide()
+	popup.animate_y(dashboard_wibox, dashboard_wibox.screen.workarea.y - dashboard_wibox.height, function()
+		dashboard_wibox.visible = false
+	end)
 end
 
 return dashboard

@@ -382,8 +382,10 @@ function calendar.show()
 	if cal_wibox then
 		popup.show(cal_wibox, calendar.hide)
 		calendar.rebuild()
+		cal_wibox.y = cal_wibox.screen.workarea.y - cal_wibox.height
 		cal_wibox.visible = true
 		visible = true
+		popup.animate_y(cal_wibox, 30)
 	end
 end
 
@@ -392,9 +394,11 @@ function calendar.hide()
 	edit_day = nil
 	edit_display.text = ""
 	popup.hide()
-	if cal_wibox then
-		cal_wibox.visible = false
+	if cal_wibox and visible then
 		visible = false
+		popup.animate_y(cal_wibox, cal_wibox.screen.workarea.y - cal_wibox.height, function()
+			cal_wibox.visible = false
+		end)
 	end
 end
 
