@@ -3,17 +3,17 @@ local awful = require("awful")
 
 -- ===== animation config =====
 local M = {
-	enabled = true, -- false = every animation is instant
+	-- per-component switches: false = that animation is instant
+	scroll = true, -- focus scroll
+	swap = true, -- column swaps / new-window slide
+	tag = false, -- tag switch slide
+	popup = true, -- dashboard / calendar / notification center
 
-	-- layout animation: focus scroll, column swaps, tag slide
-	speed = 0.35, -- per-tick factor: lower = slower/smoother, higher = snappier
+	speed = 0.35, -- layout tween factor: lower = slower/smoother, higher = snappier
 	interval = 0.016, -- tick length in seconds (also the popup frame rate)
 
-	-- popup slide: dashboard / calendar / notification center
-	popup = {
-		frames = 14, -- duration = frames * interval
-		easing = "in_out_cubic", -- "linear" | "out_cubic" | "in_out_cubic" | "out_quint"
-	},
+	popup_frames = 14, -- duration = popup_frames * interval
+	popup_easing = "in_out_cubic", -- "linear" | "out_cubic" | "in_out_cubic" | "out_quint"
 }
 
 local easings = {
@@ -38,9 +38,9 @@ local offsets = setmetatable({}, { __mode = "k" })
 M.pre_swap = setmetatable({}, { __mode = "k" })
 
 -- Animate obj[field] toward target. Calls on_frame after each update.
--- `speed` overrides M.speed for this call.
-function M.tween(obj, field, target, on_frame, speed)
-	if not M.enabled then
+-- `group` picks the config switch ("scroll" | "swap" | "tag"; nil = always animate).
+function M.tween(obj, field, target, on_frame, group)
+	if group and not M[group] then
 		obj[field] = target
 		local tw = tweens[obj]
 		if tw and tw.timer.started then
@@ -84,7 +84,7 @@ function M.tween(obj, field, target, on_frame, speed)
 
 	tw.target = target
 	tw.on_frame = on_frame
-	tw.speed = speed or M.speed
+	tw.speed = M.speed
 	if not tw.timer.started then
 		tw.timer:start()
 	end
@@ -93,7 +93,7 @@ end
 -- Slide a wibox vertically (popups).
 function M.slide_y(w, to_y, done)
 	w._anim_gen = (w._anim_gen or 0) + 1
-	if not M.enabled then
+	if not M.popup then
 		w.y = to_y
 		if done then
 			done()
@@ -102,7 +102,7 @@ function M.slide_y(w, to_y, done)
 	end
 
 	local gen = w._anim_gen
-	local ease = easings[M.popup.easing] or easings.in_out_cubic
+	local ease = easings[M.popup_easing] or easings.in_out_cubic
 	local from_y = w.y
 	local frame = 0
 	local timer
@@ -115,7 +115,7 @@ function M.slide_y(w, to_y, done)
 				return
 			end
 			frame = frame + 1
-			local p = math.min(1, frame / M.popup.frames)
+			local p = math.min(1, frame / M.popup_frames)
 			w.y = math.floor(from_y + (to_y - from_y) * ease(p))
 			if p >= 1 then
 				timer:stop()
@@ -155,7 +155,7 @@ end)
 -- Call after the layout has filled it (works for any layout).
 function M.apply(p)
 	for c, g in pairs(p.geometries) do
-		if not M.enabled then
+		if not M.swap then
 			M.pre_swap[c] = nil
 			offsets[c] = nil
 		else

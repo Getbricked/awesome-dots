@@ -108,7 +108,7 @@ local function scroll_to(t, c)
 
 	animation.tween(s, "x", target, function()
 		awful.layout.arrange(t.screen)
-	end)
+	end, "scroll")
 end
 
 function M.adjust(t, delta)
@@ -196,7 +196,7 @@ tag.connect_signal("property::selected", function(t)
 	slide.v = (prev and t.index < prev) and -s.workarea.width or s.workarea.width
 	animation.tween(slide, "v", 0, function()
 		awful.layout.arrange(s)
-	end)
+	end, "tag")
 end)
 
 return M
