@@ -13,8 +13,12 @@ local esc_key = awful.key({}, "Escape", function()
 end)
 
 function M.show(w, hide_fn)
-	saved_root_keys = root.keys()
-	root.keys(gears.table.join(saved_root_keys, esc_key))
+	-- Nested popups must not overwrite the saved bindings, or Escape stays
+	-- grabbed after the last one closes.
+	if not saved_root_keys then
+		saved_root_keys = root.keys()
+		root.keys(gears.table.join(saved_root_keys, esc_key))
+	end
 	hide_callback = hide_fn
 	if w then
 		w.visible = true

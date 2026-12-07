@@ -22,8 +22,8 @@ local cell_size = 44
 local body = wibox.layout.fixed.vertical()
 body.spacing = 6
 
-local function note_file(day)
-	return string.format("%s/%04d-%02d-%02d.txt", notes_dir, cur_y, cur_m, day)
+local function note_file(y, m, day)
+	return string.format("%s/%04d-%02d-%02d.txt", notes_dir, y, m, day)
 end
 
 local edit_day = nil
@@ -68,7 +68,7 @@ local function save_note()
 		return
 	end
 	os.execute('mkdir -p "' .. notes_dir .. '"')
-	local f = io.open(note_file(edit_day), "w")
+	local f = io.open(note_file(edit_day.y, edit_day.m, edit_day.d), "w")
 	if f then
 		f:write(edit_buf)
 		f:close()
@@ -77,12 +77,14 @@ end
 
 local function start_edit(day)
 	stop_edit_grabber()
-	local f = io.open(note_file(day), "r")
+	-- Bind the note to the day that was clicked, not the month shown later.
+	local date = { y = cur_y, m = cur_m, d = day }
+	local f = io.open(note_file(date.y, date.m, date.d), "r")
 	edit_buf = (f and f:read("*a")) or ""
 	if f then
 		f:close()
 	end
-	edit_day = day
+	edit_day = date
 	edit_display.text = edit_buf
 	calendar.rebuild()
 
@@ -174,7 +176,7 @@ local function goto_today()
 end
 
 local function read_note_snippet(day)
-	local f = io.open(note_file(day), "r")
+	local f = io.open(note_file(cur_y, cur_m, day), "r")
 	if not f then
 		return nil
 	end

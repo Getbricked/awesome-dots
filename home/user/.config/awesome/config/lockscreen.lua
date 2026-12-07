@@ -217,29 +217,27 @@ local function create_lockscreen_ui(s)
 end
 
 local function authenticate(password)
-	if not pam then
+	if not pam or not pam.auth_current_user then
 		naughty.notification({
 			title = "Cannot load PAM module",
 			urgency = "critical",
 		})
-		return true
+		return false
 	end
 
-	if pam.auth_current_user then
-		local ok, result = pcall(function()
-			return pam.auth_current_user(password)
-		end)
+	local ok, result = pcall(function()
+		return pam.auth_current_user(password)
+	end)
 
-		if not ok then
-			naughty.notification({
-				title = "PAM Error",
-				urgency = "critical",
-			})
-			return false
-		end
-
-		return result
+	if not ok then
+		naughty.notification({
+			title = "PAM Error",
+			urgency = "critical",
+		})
+		return false
 	end
+
+	return result
 end
 
 function lockscreen.show()
@@ -248,6 +246,28 @@ function lockscreen.show()
 	end
 
 	lockscreen.visible = true
+
+	-- Close anything a popup may have left open above the lock.
+	for _, name in ipairs({
+		"config.dashboard",
+		"wibar.widget.calendar",
+		"config.notification_center",
+		"config.keybinds_help",
+	}) do
+		local ok, mod = pcall(require, name)
+		if ok and mod and mod.hide then
+			pcall(mod.hide)
+		end
+	end
+	-- Only one X keyboard grab can exist; a stale one would swallow the password.
+	if awful.keygrabber.current_instance then
+		pcall(function()
+			awful.keygrabber.current_instance:stop()
+		end)
+	end
+	-- No notification popups over the lock.
+	lockscreen.naughty_was_suspended = naughty.suspended
+	naughty.suspended = true
 
 	-- Store current screen
 	local current_screen = awful.screen.focused()
@@ -324,24 +344,10 @@ function lockscreen.show()
 			end
 		end)
 		if not ok then
-			naughty.notification({
-				title = "Unlock Error",
-				message = "Something crashed during unlock. Force hiding...",
-				urgency = "critical",
-			})
-			lockscreen.visible = false
-			if lockscreen.screens then
-				for _, sl in ipairs(lockscreen.screens) do
-					pcall(function()
-						if sl.ui then
-							sl.ui.visible = false
-							sl.ui:destroy()
-							sl.ui = nil
-						end
-					end)
-				end
-				lockscreen.screens = nil
-			end
+			-- Fail closed: keep the lockscreen and the keyboard grab.
+			lockscreen.password = ""
+			update_indicator()
+			update_status("Unlock error, try again", true)
 		end
 	end
 
@@ -361,8 +367,13 @@ function lockscreen.show()
 		stop_key = nil,
 		stop_event = nil,
 		keypressed_callback = function(self, modifiers, key, event)
-			if lockscreen.monitor_off_timer then
-				lockscreen.monitor_off_timer:stop()
+			local t = lockscreen.monitor_off_timer
+			if t then
+				if t.started then
+					t:again()
+				else
+					t:start()
+				end
 			end
 			if media_actions[key] then
 				media_actions[key]()
@@ -394,7 +405,20 @@ function lockscreen.show()
 		end,
 	})
 
-	lockscreen.keygrabber:start()
+	pcall(function()
+		lockscreen.keygrabber:start()
+	end)
+	if not lockscreen.keygrabber.grabber then
+		-- Another client still holds the keyboard; retry shortly.
+		gears.timer.start_new(0.5, function()
+			if lockscreen.visible and lockscreen.keygrabber and not lockscreen.keygrabber.grabber then
+				pcall(function()
+					lockscreen.keygrabber:start()
+				end)
+			end
+			return false
+		end)
+	end
 	lockscreen.monitor_off_timer:start()
 end
 
@@ -433,7 +457,25 @@ function lockscreen.hide()
 	lockscreen.password = ""
 	lockscreen.main_screen = nil
 
+	if lockscreen.naughty_was_suspended ~= nil then
+		naughty.suspended = lockscreen.naughty_was_suspended
+		lockscreen.naughty_was_suspended = nil
+	end
+
 	collectgarbage("collect")
 end
+
+-- Lock before every suspend, whatever triggered it.
+awful.spawn.with_line_callback({
+	"dbus-monitor",
+	"--system",
+	"type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'",
+}, {
+	stdout = function(line)
+		if line:find("boolean true", 1, true) then
+			lockscreen.show()
+		end
+	end,
+})
 
 return lockscreen

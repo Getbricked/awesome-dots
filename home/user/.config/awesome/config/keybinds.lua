@@ -222,6 +222,7 @@ keyboard.append_global_keybindings({
 		awful.client.focus.global_bydirection("left")
 		if client.focus then
 			client.focus:raise()
+			scrolling.reveal(client.focus)
 		end
 	end),
 
@@ -229,6 +230,7 @@ keyboard.append_global_keybindings({
 		awful.client.focus.global_bydirection("right")
 		if client.focus then
 			client.focus:raise()
+			scrolling.reveal(client.focus)
 		end
 	end),
 

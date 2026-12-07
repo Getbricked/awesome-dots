@@ -12,8 +12,8 @@ local M = {
 	speed = 0.35, -- layout tween factor: lower = slower/smoother, higher = snappier
 	interval = 0.016, -- tick length in seconds (also the popup frame rate)
 
-	popup_frames = 14, -- duration = popup_frames * interval
-	popup_easing = "in_out_cubic", -- "linear" | "out_cubic" | "in_out_cubic" | "out_quint"
+	popup_frames = 15, -- duration = popup_frames * interval
+	popup_easing = "out_cubic", -- "linear" | "out_cubic" | "in_out_cubic" | "out_quint"
 }
 
 local easings = {
@@ -54,6 +54,11 @@ function M.tween(obj, field, target, on_frame, group)
 
 	if math.abs(target - obj[field]) < 1 then
 		obj[field] = target
+		-- A tween still heading to an older target would drag it away again.
+		local tw = tweens[obj]
+		if tw and tw.timer.started then
+			tw.timer:stop()
+		end
 		if on_frame then
 			on_frame()
 		end

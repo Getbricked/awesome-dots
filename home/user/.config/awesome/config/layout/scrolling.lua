@@ -31,8 +31,7 @@ local function col_width(wa, n, c)
 	return math.floor(wa.width * width_of(c))
 end
 
-local function clamp(t, total)
-	local wa = t.screen.workarea
+local function clamp(t, total, wa)
 	local max_x = math.max(0, total - wa.width)
 	local s = get_state(t)
 	s.x = math.max(0, math.min(s.x, max_x))
@@ -55,7 +54,7 @@ function M.arrange(p)
 	for _, c in ipairs(cls) do
 		total = total + col_width(wa, n, c)
 	end
-	clamp(t, total)
+	clamp(t, total, wa)
 
 	local x = 0
 	local slide = slides[t]
@@ -74,7 +73,8 @@ function M.arrange(p)
 end
 
 local function scroll_to(t, c)
-	local wa = t.screen.workarea
+	-- Same gap-adjusted workarea as M.arrange, or the target is unreachable.
+	local wa = awful.layout.parameters(t).workarea
 	local cls = tiled(t)
 	local n = #cls
 	local left, cw, idx = 0, 0, nil
@@ -137,6 +137,7 @@ local function reveal(c)
 end
 
 client.connect_signal("focus", reveal)
+M.reveal = reveal
 
 -- Insert a new window right after the focused one, like niri does.
 client.connect_signal("manage", function(c)
@@ -154,9 +155,6 @@ client.connect_signal("manage", function(c)
 	if not prev or prev == c then
 		prev = awful.client.focus.history.get(c.screen, 1)
 	end
-	if not prev or not prev.valid then
-		return
-	end
 	animation.pre_swap[c] = nil -- a new window must not slide in from its rule placement
 	local cls = tiled(t)
 	for i, o in ipairs(cls) do
@@ -168,11 +166,13 @@ client.connect_signal("manage", function(c)
 				c:swap(cls[j])
 			end
 			animation.pre_swap[c] = nil
-			if client.focus == c then
-				scroll_to(t, c)
-			end
-			return
+			break
 		end
+	end
+	-- c got focus before it was placed, so the view is heading to the wrong
+	-- column; fix it even if prev is floating and c stayed last.
+	if client.focus == c then
+		scroll_to(t, c)
 	end
 end)
 
