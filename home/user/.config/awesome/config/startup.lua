@@ -1,6 +1,6 @@
 local spawn = require("awful.spawn")
 local gears = require("gears")
-local nightmode = require("config.nightmode")
+local nightmode = require("lib.nightmode")
 
 awesome.connect_signal("startup", function()
 	gears.timer({

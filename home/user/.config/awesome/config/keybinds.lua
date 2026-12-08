@@ -7,22 +7,24 @@ local screen = require("awful.screen")
 local spawn = require("awful.spawn")
 local gears = require("gears")
 local settings = require("config.settings")
-local scrolling = require("config.layout.scrolling")
+local scrolling = require("lib.layout.scrolling")
 
 local super = "Mod4"
 local alt = "Mod1"
 local ctrl = "Control"
 local shift = "Shift"
 
-local lockscreen = require("config.lockscreen")
-local dashboard = require("config.dashboard")
-local notification_center = require("config.notification_center")
-local keybinds_help = require("config.keybinds_help")
-local wallpaper = require("config.wallpaper")
-local calendar = require("wibar.widget.calendar")
-local nightmode = require("config.nightmode")
-local notifications = require("config.notifications")
-require("config.tag_switcher")
+local lockscreen = require("ui.lockscreen")
+local dashboard = require("ui.dashboard")
+local notification_center = require("ui.notification_center")
+local keybinds_help = require("ui.keybinds_help")
+local wallpaper = require("lib.wallpaper")
+local calendar = require("ui.calendar")
+local nightmode = require("lib.nightmode")
+local notifications = require("lib.notifications")
+local media = require("lib.media")
+local window = require("lib.window")
+require("ui.tag_switcher")
 
 awful.mouse.append_global_mousebindings({
 	button({}, 3, function()
@@ -152,23 +154,23 @@ keyboard.append_global_keybindings({
 	end),
 
 	key({}, "XF86AudioPlay", function()
-		notifications.media("play-pause")
+		media.control("play-pause")
 	end),
 
 	key({}, "XF86AudioPrev", function()
-		notifications.media("previous")
+		media.control("previous")
 	end),
 
 	key({}, "XF86AudioNext", function()
-		notifications.media("next")
+		media.control("next")
 	end),
 
 	key({}, "XF86AudioStop", function()
-		notifications.media("stop")
+		media.control("stop")
 	end),
 
 	key({}, "XF86TouchpadToggle", function()
-		spawn.with_shell("xinput set-prop $(xinput list --id-only 'pointer:SYNA329D:00 06CB:CE14 Touchpad') 325 0")
+		spawn.with_shell("xinput set-prop $(xinput list --id-only '" .. settings.touchpad.name .. "') 325 0")
 	end),
 
 	key({}, "XF86WLAN", function()
@@ -263,49 +265,6 @@ keyboard.append_global_keybindings({
 	end),
 })
 
-local function move_window_directional(dir, swap)
-	local c = client.focus
-	if not c or not c.valid then
-		return
-	end
-
-	awful.client.focus.bydirection(dir, c)
-	local target = client.focus
-
-	if target and target ~= c then
-		c:swap(target)
-		client.focus = c
-		c:raise()
-		return
-	end
-
-	local scr = c.screen
-	screen.focus_bydirection(dir, scr)
-	local new_scr = screen.focused()
-	if new_scr and new_scr ~= scr then
-		if swap then
-			local tag = new_scr.selected_tag
-			local others = tag:clients()
-			if #others > 0 then
-				local other = others[1]
-				local c_screen = c.screen
-				c:move_to_screen(other.screen)
-				other:move_to_screen(c_screen)
-				client.focus = c
-				c:raise()
-			else
-				c:move_to_tag(tag)
-				client.focus = c
-				c:raise()
-			end
-		else
-			c:move_to_tag(new_scr.selected_tag)
-			client.focus = c
-			c:raise()
-		end
-	end
-end
-
 keyboard.append_global_keybindings({
 	key({ super, shift }, "Left", function()
 		local c = client.focus
@@ -360,19 +319,19 @@ keyboard.append_global_keybindings({
 	end),
 
 	key({ super, alt }, "Left", function()
-		move_window_directional("left", true)
+		window.move("left", true)
 	end),
 
 	key({ super, alt }, "Right", function()
-		move_window_directional("right", true)
+		window.move("right", true)
 	end),
 
 	key({ super, ctrl }, "Left", function()
-		move_window_directional("left")
+		window.move("left")
 	end),
 
 	key({ super, ctrl }, "Right", function()
-		move_window_directional("right")
+		window.move("right")
 	end),
 
 	key({

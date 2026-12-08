@@ -1,15 +1,7 @@
 local awful = require("awful")
+local OPTIONS = require("config.settings").nightmode
 
 local M = {}
-
--- Menu entries: { label, temperature in K }; no temperature = off
-local OPTIONS = {
-	{ "Off" },
-	{ "Light", 5500 },
-	{ "Medium", 4500 },
-	{ "Warm", 3500 },
-	{ "Candle", 2500 },
-}
 
 local cache_dir = os.getenv("HOME") .. "/.cache/awesome"
 local file = cache_dir .. "/nightmode"

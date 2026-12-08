@@ -7,9 +7,9 @@ local wibox = require("wibox")
 local base = require("wibox.widget.base")
 local markup = require("naughty.widget._markup").set_markup
 local naughty = require("naughty")
-local popup = require("config.popup")
-local notifications = require("config.notifications")
-local animation = require("config.animation")
+local popup = require("lib.popup")
+local notifications = require("lib.notifications")
+local animation = require("lib.animation")
 
 local M = {}
 

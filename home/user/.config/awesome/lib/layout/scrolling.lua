@@ -1,9 +1,10 @@
 local awful = require("awful")
-local animation = require("config.animation")
+local animation = require("lib.animation")
+local settings = require("config.settings")
 
 local M = { name = "scrolling" }
 
-local DEFAULT_FACTOR = 0.5
+local DEFAULT_FACTOR = settings.column_width
 local MIN_FACTOR, MAX_FACTOR = 0.2, 1.0
 
 local state = setmetatable({}, { __mode = "k" })

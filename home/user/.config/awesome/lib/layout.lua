@@ -1,6 +1,6 @@
 local awful = require("awful")
-local animation = require("config.animation")
-local scrolling = require("config.layout.scrolling")
+local animation = require("lib.animation")
+local scrolling = require("lib.layout.scrolling")
 
 awful.layout.layouts = {
 	scrolling,

@@ -1,4 +1,4 @@
-local rules_helper = require("config.rules_helper")
+local rules_helper = require("lib.rules")
 local window_rule = rules_helper.window_rule
 
 -- ==========================================

@@ -3,7 +3,7 @@ local awful = require("awful")
 local gears = require("gears")
 local theme = require("themes.theme")
 local wibox = require("wibox")
-local popup = require("config.popup")
+local popup = require("lib.popup")
 local xresources = require("beautiful.xresources")
 local dpi = xresources.apply_dpi
 

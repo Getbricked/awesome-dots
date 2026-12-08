@@ -6,9 +6,9 @@ local palette = require("themes.mocha")
 local theme = require("themes.theme")
 local wibox = require("wibox")
 local naughty = require("naughty")
-local lockscreen = require("config.lockscreen")
-local popup = require("config.popup")
-local animation = require("config.animation")
+local lockscreen = require("ui.lockscreen")
+local popup = require("lib.popup")
+local animation = require("lib.animation")
 
 local dashboard = {}
 

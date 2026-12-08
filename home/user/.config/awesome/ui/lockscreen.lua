@@ -6,7 +6,7 @@ package.cpath = package.cpath .. ";/usr/lib/lua-pam/?.so"
 local naughty = require("naughty")
 local pam = require("liblua_pam")
 local wibox = require("wibox")
-local wallpaper = require("config.wallpaper")
+local wallpaper = require("lib.wallpaper")
 
 local lockscreen = {
 	visible = false,

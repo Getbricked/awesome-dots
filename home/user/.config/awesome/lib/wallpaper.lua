@@ -3,18 +3,13 @@ local gears = require("gears")
 local naughty = require("naughty")
 local wibox = require("wibox")
 local cairo = require("lgi").cairo
+local settings = require("config.settings")
 local home = os.getenv("HOME")
 
 local M = {}
 
-local WALL_DIR = home .. "/Pictures/wallpapers"
 local CACHE_DIR = home .. "/.cache/wallpapers"
 local LEGACY_CACHE = home .. "/.cache/current_wallpaper"
-local DEFAULT_WP = WALL_DIR .. "/anime-original-girl-looking-away-4k-2u.png"
-
-local defaults_by_output = {
-	["HDMI-0"] = WALL_DIR .. "/yourname.jpg",
-}
 
 local function ensure_cache_dir()
 	os.execute("mkdir -p " .. CACHE_DIR)
@@ -46,10 +41,10 @@ function M.wallpaper_for(s)
 			return legacy
 		end
 	end
-	if out and defaults_by_output[out] and gears.filesystem.file_readable(defaults_by_output[out]) then
-		return defaults_by_output[out]
+	if out and settings.wallpaper.by_output[out] and gears.filesystem.file_readable(settings.wallpaper.by_output[out]) then
+		return settings.wallpaper.by_output[out]
 	end
-	return DEFAULT_WP
+	return settings.wallpaper.default
 end
 
 function M.set_wallpaper(path, out)
@@ -82,7 +77,7 @@ function M.select()
 	local prompt = out and ("󰸉 " .. out .. ":") or "󰸉 Wallpaper:"
 	awful.spawn.easy_async_with_shell(
 		"find "
-			.. WALL_DIR
+			.. settings.wallpaper.dir
 			.. " -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%f\\0icon\\037%p\\n' | sort | rofi -dmenu -i -show-icons -theme wallpaper.rasi "
 			.. "-kb-move-char-back 'Control+b' -kb-move-char-forward 'Control+f' "
 			.. "-kb-row-left 'Left,Control+Page_Up' -kb-row-right 'Right,Control+Page_Down' "
@@ -92,7 +87,7 @@ function M.select()
 			if pic == "" then
 				return
 			end
-			local path = WALL_DIR .. "/" .. pic
+			local path = settings.wallpaper.dir .. "/" .. pic
 			if M.set_wallpaper(path, out) then
 				naughty.notification({
 					title = "Wallpaper Changed",

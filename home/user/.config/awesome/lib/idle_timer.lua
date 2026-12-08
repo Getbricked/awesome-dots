@@ -1,6 +1,7 @@
 local gears = require("gears")
 local awful = require("awful")
-local lockscreen = require("config.lockscreen")
+local settings = require("config.settings")
+local lockscreen = require("ui.lockscreen")
 
 -- Helper function to check if any window on any monitor is fullscreen
 local function is_fullscreen_active()
@@ -28,11 +29,11 @@ gears.timer({
 				return
 			end
 
-			-- 3. If no browser video/media is playing, check physical inactivity (10 minutes = 600,000 ms)
+			-- 3. If no browser video/media is playing, check physical inactivity
 			awful.spawn.easy_async("xprintidle", function(idle_stdout)
 				local idle_stdout_cleaned = idle_stdout:match("%d+")
 				local idle_ms = tonumber(idle_stdout_cleaned)
-				if idle_ms and idle_ms >= 600000 then
+				if idle_ms and idle_ms >= settings.lock_after * 60000 then
 					lockscreen.show()
 				end
 			end)

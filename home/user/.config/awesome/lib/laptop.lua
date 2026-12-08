@@ -1,11 +1,12 @@
 local awful = require("awful")
 local naughty = require("naughty")
 local gears = require("gears")
-local lockscreen = require("config.lockscreen")
+local settings = require("config.settings")
+local lockscreen = require("ui.lockscreen")
 
 -- Touchpad
 local function setup_touchpad()
-	local handle = io.popen("xinput list --id-only 'pointer:SYNA329D:00 06CB:CE14 Touchpad' 2>/dev/null")
+	local handle = io.popen("xinput list --id-only '" .. settings.touchpad.name .. "' 2>/dev/null")
 	local result = handle and handle:read("*a")
 	if handle then
 		handle:close()
@@ -15,8 +16,9 @@ local function setup_touchpad()
 		return
 	end
 	awful.spawn.with_shell(
-		"xinput set-prop " .. id .. ' "libinput Natural Scrolling Enabled" 1; '
-			.. "xinput set-prop " .. id .. ' "libinput Scrolling Pixel Distance" 30'
+		"xinput set-prop " .. id .. ' "libinput Natural Scrolling Enabled" '
+			.. (settings.touchpad.natural_scrolling and 1 or 0) .. "; "
+			.. "xinput set-prop " .. id .. ' "libinput Scrolling Pixel Distance" ' .. settings.touchpad.scroll_distance
 	)
 end
 

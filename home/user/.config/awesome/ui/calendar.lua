@@ -4,8 +4,8 @@ local gears = require("gears")
 local palette = require("themes.mocha")
 local theme = require("themes.theme")
 local wibox = require("wibox")
-local popup = require("config.popup")
-local animation = require("config.animation")
+local popup = require("lib.popup")
+local animation = require("lib.animation")
 
 local calendar = {}
 
