@@ -112,7 +112,7 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 | `Mod + Ctrl + r` | Restart AwesomeWM |
 | `Mod + Ctrl + q` | Quit AwesomeWM |
 | `Mod + l` | Lock screen |
-| `Mod + n` | Nightmode (redshift -O 4500) |
+| `Mod + n` | Nightmode menu (redshift) |
 | `Mod + Shift + b` | Toggle top bar (wibar) |
 | `Mod + p` | Notification center (recent + older notifications) |
 | `Mod + h` | Keybinds help |

@@ -57,13 +57,7 @@ keyboard.append_global_keybindings({
 	end),
 
 	key({ super }, "n", function()
-		if nightmode.is_on() then
-			spawn("redshift -x", false)
-			nightmode.set(false)
-		else
-			spawn("redshift -O 4500", false)
-			nightmode.set(true)
-		end
+		nightmode.select()
 	end),
 
 	key({ super }, "e", function()

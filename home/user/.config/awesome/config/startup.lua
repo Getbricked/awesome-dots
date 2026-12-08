@@ -18,9 +18,7 @@ awesome.connect_signal("startup", function()
 
 	spawn(os.getenv("HOME") .. "/.screenlayout/default.sh")
 
-	if nightmode.is_on() then
-		spawn.with_shell("redshift -x && redshift -O 4500")
-	end
+	nightmode.restore()
 
 	spawn.with_shell("kdeconnect-indicator &")
 end)

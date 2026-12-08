@@ -81,7 +81,7 @@ local sections_right = {
 		{ "Mod + Ctrl + r", "Restart AwesomeWM" },
 		{ "Mod + Ctrl + q", "Quit AwesomeWM" },
 		{ "Mod + l", "Lock screen" },
-		{ "Mod + n", "Nightmode toggle" },
+		{ "Mod + n", "Nightmode menu" },
 		{ "Mod + a", "Dashboard" },
 		{ "Mod + p", "Notification center" },
 		{ "Mod + c", "Calendar" },
