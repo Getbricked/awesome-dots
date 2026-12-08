@@ -102,8 +102,12 @@ local function update_wibar_visibility(s)
 			break
 		end
 	end
-	s.mywibox.visible = not fullscreen
+	s.mywibox.visible = not fullscreen and not s.wibar_hidden
 end
+
+tag.connect_signal("property::selected", function(t)
+	update_wibar_visibility(t.screen)
+end)
 
 client.connect_signal("property::fullscreen", function(c)
 	update_wibar_visibility(c.screen)

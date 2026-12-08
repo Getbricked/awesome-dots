@@ -97,7 +97,8 @@ keyboard.append_global_keybindings({
 	key({ super, shift }, "b", function()
 		for s in _G.screen do
 			if s.mywibox then
-				s.mywibox.visible = not s.mywibox.visible
+				s.wibar_hidden = s.mywibox.visible
+				s.mywibox.visible = not s.wibar_hidden
 			end
 		end
 	end),
