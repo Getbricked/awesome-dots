@@ -28,7 +28,7 @@ local sections_left = {
 		{ "Mod + Shift + q", "Force kill window (SIGKILL)" },
 		{ "Mod + space", "Toggle floating / centered" },
 		{ "Mod + Shift + space", "Cycle tiling layouts" },
-		{ "Mod + Ctrl + s", "Stream-park current tag" },
+		{ "Mod + s", "Stream-park current tag" },
 	} },
 	{ "Focus & Navigation", {
 		{ "Mod + Tab", "Focus previous window" },
@@ -145,7 +145,7 @@ local function create()
 		return {
 			{
 				markup = markup,
-				font = "monospace 9",
+				font = "monospace 10",
 				widget = wibox.widget.textbox,
 			},
 			fg = "#ffffff",

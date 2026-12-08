@@ -104,12 +104,16 @@ keyboard.append_global_keybindings({
 
 	key({ super, ctrl }, "q", awesome.quit),
 
-	key({ super, ctrl }, "s", function()
+	key({ super }, "s", function()
 		local t = awful.screen.focused().selected_tag
-		if not t then return end
+		if not t then
+			return
+		end
 		local on
 		for _, c in ipairs(t:clients()) do
-			if on == nil then on = not c.keep_mapped end
+			if on == nil then
+				on = not c.keep_mapped
+			end
 			c.keep_mapped = on
 		end
 		if on ~= nil then

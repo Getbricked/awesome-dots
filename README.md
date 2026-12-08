@@ -41,6 +41,7 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 | `Mod + Shift + q` | Force kill window (SIGKILL) |
 | `Mod + space` | Toggle floating / centered |
 | `Mod + Shift + space` | Cycle tiling layouts |
+| `Mod + s` | Stream-park current tag (keep windows mapped across tags) |
 
 ### Focus & Navigation
 
