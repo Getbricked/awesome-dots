@@ -51,7 +51,7 @@ function M.select()
 	-- Debounced by PID: rofi highlights row 1 before -selected-row, so only the newest
 	-- highlight may apply, and none once the menu has closed ($f removed).
 	local preview = [[sh -c 'echo $$ >> "$f"; sleep 0.08; [ "$(sort -n "$f" | tail -n 1)" = $$ ] || exit; ]]
-		.. [[t=$(echo "$*" | tr -dc 0-9); redshift ${t:+-P -O} ${t:--x}' _ {entry}]]
+		.. [[t=$(echo "$*" | tr -dc 0-9); redshift ${t:+-P -O} ${t:--x} >/dev/null 2>&1' _ {entry}]]
 	awful.spawn.easy_async(
 		{
 			"sh",
