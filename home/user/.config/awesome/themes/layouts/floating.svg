@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- overlapping free-floating windows -->
+  <g fill="#ffffff">
+    <rect x="10" y="17" width="28" height="20" rx="2" opacity="0.4"/>
+    <rect x="25" y="27" width="29" height="20" rx="2"/>
+  </g>
+  <!-- screen / viewport frame -->
+  <rect x="4" y="12" width="56" height="40" rx="4" fill="none" stroke="#ffffff" stroke-width="3"/>
+</svg>

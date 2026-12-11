@@ -3,7 +3,6 @@ local dpi = xresources.apply_dpi
 local gfs = require("gears.filesystem")
 local gears = require("gears")
 local cairo = require("lgi").cairo
-local themes_path = gfs.get_themes_dir()
 local theme = {}
 
 local focus = "#87CEEB"
@@ -23,9 +22,9 @@ theme.fg_focus = "#000000"
 theme.fg_urgent = "#ffffff"
 theme.fg_minimize = "#ffffff"
 
-theme.layout_tile = themes_path .. "default/layouts/tilew.png"
-theme.layout_floating = themes_path .. "default/layouts/floatingw.png"
-theme.layout_scrolling = themes_path .. "default/layouts/fairhw.png"
+theme.layout_tile = gfs.get_configuration_dir() .. "themes/layouts/tile.svg"
+theme.layout_floating = gfs.get_configuration_dir() .. "themes/layouts/floating.svg"
+theme.layout_scrolling = gfs.get_configuration_dir() .. "themes/layouts/scrolling.svg"
 
 theme.useless_gap = dpi(0)
 theme.border_width = dpi(1)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- master window on the left, stack on the right -->
+  <g fill="#ffffff">
+    <rect x="9" y="17" width="26" height="30" rx="2"/>
+    <rect x="38" y="17" width="17" height="13.5" rx="2" opacity="0.4"/>
+    <rect x="38" y="33.5" width="17" height="13.5" rx="2" opacity="0.4"/>
+  </g>
+  <!-- screen / viewport frame -->
+  <rect x="4" y="12" width="56" height="40" rx="4" fill="none" stroke="#ffffff" stroke-width="3"/>
+</svg>
