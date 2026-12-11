@@ -87,3 +87,12 @@ client.connect_signal("untagged", function(c, t)
 	reset_master_width(t)
 end)
 client.connect_signal("request::manage", awful.client.setslave)
+
+-- Monitor added/removed/moved: neighbours changed, so re-park scrolling columns.
+local function arrange_all()
+	for s in screen do
+		awful.layout.arrange(s)
+	end
+end
+screen.connect_signal("list", arrange_all)
+screen.connect_signal("property::geometry", arrange_all)

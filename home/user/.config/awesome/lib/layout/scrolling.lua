@@ -11,6 +11,7 @@ local state = setmetatable({}, { __mode = "k" })
 local widths = setmetatable({}, { __mode = "k" })
 local slides = setmetatable({}, { __mode = "k" })
 local last_tag = setmetatable({}, { __mode = "k" })
+local pinned = setmetatable({}, { __mode = "k" })
 
 local function get_state(t)
 	local s = state[t]
@@ -44,6 +45,25 @@ local function tiled(t)
 	return awful.client.tiled(t.screen)
 end
 
+-- Which sides of s have another monitor (any distance, any vertical offset).
+-- Columns past such a side would land on / be handed to that monitor.
+local function neighbors(s)
+	local g = s.geometry
+	local left, right = false, false
+	for o in screen do
+		if o ~= s then
+			local og = o.geometry
+			if og.x + og.width <= g.x then
+				left = true
+			end
+			if og.x >= g.x + g.width then
+				right = true
+			end
+		end
+	end
+	return left, right
+end
+
 function M.arrange(p)
 	local t = p.tag or screen[p.screen].selected_tag
 	local wa = p.workarea
@@ -60,15 +80,40 @@ function M.arrange(p)
 	local x = 0
 	local slide = slides[t]
 	local sx = slide and slide.v or 0
+	local has_left, has_right = neighbors(screen[p.screen])
+	local restack = false
 	for _, c in ipairs(cls) do
 		local cw = col_width(wa, n, c)
+		local gx = wa.x + x - s.x + sx
+		local pin = false
+		-- Past an edge that faces another monitor: park the column at that
+		-- edge, under the visible ones, so it never reaches the neighbour.
+		if has_left and gx < wa.x then
+			gx, pin = wa.x, true
+		elseif has_right and gx + cw > wa.x + wa.width then
+			gx, pin = wa.x + wa.width - cw, true
+		end
+		if pin ~= (pinned[c] or false) then
+			restack = true
+		end
+		pinned[c] = pin or nil
 		p.geometries[c] = {
-			x = wa.x + x - s.x + sx,
+			x = gx,
 			y = wa.y,
 			width = cw,
 			height = wa.height,
 		}
 		x = x + cw
+	end
+	-- Parked columns go below everything (lower, not raise: floating windows
+	-- share the layer). Redo all of them on any change so a column that just
+	-- came back into view isn't left under the ones still parked.
+	if restack then
+		for _, c in ipairs(cls) do
+			if pinned[c] then
+				c:lower()
+			end
+		end
 	end
 	animation.apply(p)
 end
@@ -189,6 +234,13 @@ tag.connect_signal("property::selected", function(t)
 	if awesome.startup or t.layout ~= M then
 		return
 	end
+	local incoming = (prev and t.index < prev) and -1 or 1 -- -1: from left
+	local has_left, has_right = neighbors(s)
+	if (incoming > 0 and has_right) or (incoming < 0 and has_left) then
+		-- Sliding in from that side would draw on the neighbour monitor.
+		slides[t] = nil
+		return
+	end
 	local slide = slides[t]
 	if not slide then
 		slide = { v = 0 }
@@ -198,6 +250,13 @@ tag.connect_signal("property::selected", function(t)
 	animation.tween(slide, "v", 0, function()
 		awful.layout.arrange(s)
 	end, "tag")
+end)
+
+-- Back on this layout after another one: re-lower parked columns.
+tag.connect_signal("property::layout", function()
+	for c in pairs(pinned) do
+		pinned[c] = nil
+	end
 end)
 
 return M
