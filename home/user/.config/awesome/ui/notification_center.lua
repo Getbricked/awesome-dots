@@ -126,13 +126,27 @@ local function pointer_inside_view()
 		and p.y <= top + (view.forced_height or 0)
 end
 
-local function urgency_color(urgency)
-	if urgency == "critical" then
+-- one color per app, stable across rebuilds; critical stays red
+local app_palette = {
+	palette.pink.hex, palette.mauve.hex, palette.red.hex, palette.maroon.hex,
+	palette.peach.hex, palette.yellow.hex, palette.green.hex, palette.teal.hex,
+	palette.sky.hex, palette.sapphire.hex, palette.blue.hex, palette.lavender.hex,
+	palette.rosewater.hex, palette.flamingo.hex,
+}
+
+local function entry_color(entry)
+	if entry.urgency == "critical" then
 		return palette.red.hex
-	elseif urgency == "low" then
-		return palette.overlay1.hex
 	end
-	return theme.focus
+	local app = (entry.app_name or ""):lower()
+	if app == "" then
+		return palette.sky.hex
+	end
+	local h = 0
+	for i = 1, #app do
+		h = (h * 31 + app:byte(i)) % 1000003
+	end
+	return app_palette[(h % #app_palette) + 1]
 end
 
 local function is_kde_connect(entry)
@@ -184,7 +198,7 @@ local function focus_entry(entry)
 	M.hide()
 end
 
-local function remove_button(index)
+local function remove_button(index, color)
 	local text = wibox.widget.textbox()
 	markup(text, "✕", palette.subtext0.hex, "Maple Mono NF CN bold 10")
 	text.align = "center"
@@ -197,7 +211,7 @@ local function remove_button(index)
 			height = REMOVE_W,
 			widget = wibox.container.constraint,
 		},
-		bg = palette.surface1.hex,
+		bg = color .. "26",
 		shape = gears.shape.rounded_rect,
 		widget = wibox.container.background,
 	})
@@ -205,9 +219,11 @@ local function remove_button(index)
 	btn.forced_height = REMOVE_W
 
 	btn:connect_signal("mouse::enter", function()
+		btn.bg = palette.red.hex .. "4D"
 		markup(text, "✕", palette.red.hex, "Maple Mono NF CN bold 10")
 	end)
 	btn:connect_signal("mouse::leave", function()
+		btn.bg = color .. "26"
 		markup(text, "✕", palette.subtext0.hex, "Maple Mono NF CN bold 10")
 	end)
 	btn:buttons(gears.table.join(awful.button({}, 1, function()
@@ -223,18 +239,25 @@ local function remove_button(index)
 end
 
 local function build_row(entry, index)
+	local color = entry_color(entry)
+
 	local title = wibox.widget.textbox()
-	markup(title, entry.title, palette.text.hex, "Maple Mono NF CN bold 12")
+	markup(title, entry.title, color, "Maple Mono NF CN bold 12")
 
 	local body = wibox.widget.textbox()
 	markup(body, entry.text, palette.subtext1.hex, "Maple Mono NF CN 11")
 
-	local meta_text = os.date("%H:%M", entry.time)
-	if entry.app_name ~= "" then
-		meta_text = entry.app_name .. "  ·  " .. meta_text
-	end
 	local meta = wibox.widget.textbox()
-	markup(meta, meta_text, palette.overlay1.hex, "Maple Mono NF CN 9")
+	meta.font = "Maple Mono NF CN 9"
+	local time_str = os.date("%H:%M", entry.time)
+	if entry.app_name ~= "" then
+		meta:set_markup(
+			"<span foreground='" .. color .. "'>" .. gears.string.xml_escape(entry.app_name)
+				.. "</span>  <span foreground='" .. palette.overlay1.hex .. "'>·  " .. time_str .. "</span>"
+		)
+	else
+		meta:set_markup("<span foreground='" .. palette.overlay1.hex .. "'>" .. time_str .. "</span>")
+	end
 
 	local content = wibox.widget({
 		{
@@ -264,34 +287,34 @@ local function build_row(entry, index)
 		{
 			{
 				forced_width = BAR_W,
-				bg = urgency_color(entry.urgency),
+				bg = color,
 				shape = gears.shape.rounded_rect,
 				widget = wibox.container.background,
 			},
 			content,
-			remove_button(index),
+			remove_button(index, color),
 			spacing = SPACING,
 			layout = wibox.layout.fixed.horizontal,
 		},
-		bg = palette.surface0.hex .. ALPHA,
+		bg = color .. "21",
 		shape = gears.shape.rounded_rect,
 		widget = wibox.container.background,
 	})
 	row.forced_width = row_w
 
 	row:connect_signal("mouse::enter", function()
-		row.bg = palette.surface1.hex .. ALPHA
+		row.bg = color .. "3B"
 	end)
 	row:connect_signal("mouse::leave", function()
-		row.bg = palette.surface0.hex .. ALPHA
+		row.bg = color .. "21"
 	end)
 
 	return row
 end
 
-local function header_button(icon)
+local function header_button(icon, color)
 	local text = wibox.widget.textbox()
-	markup(text, icon, palette.subtext0.hex, "JetBrainsMono Nerd Font Mono 12")
+	markup(text, icon, color, "JetBrainsMono Nerd Font Mono 12")
 	text.align = "center"
 	text.valign = "center"
 
@@ -302,12 +325,19 @@ local function header_button(icon)
 			height = REMOVE_W,
 			widget = wibox.container.constraint,
 		},
-		bg = palette.surface1.hex .. ALPHA,
+		bg = color .. "26",
 		shape = gears.shape.rounded_rect,
 		widget = wibox.container.background,
 	})
 	btn.forced_width = REMOVE_W
 	btn.forced_height = REMOVE_W
+
+	btn:connect_signal("mouse::enter", function()
+		btn.bg = color .. "4D"
+	end)
+	btn:connect_signal("mouse::leave", function()
+		btn.bg = color .. "26"
+	end)
 
 	return { widget = btn, text = text }
 end
@@ -336,8 +366,9 @@ local function rebuild()
 	end
 
 	header_text:set_markup(string.format(
-		'<b>Notifications</b>  <span foreground="%s">%d</span>',
-		palette.overlay1.hex,
+		'<span foreground="%s"><b>Notifications</b></span>  <span foreground="%s">%d</span>',
+		palette.pink.hex,
+		palette.green.hex,
 		#history
 	))
 
@@ -385,19 +416,19 @@ local function create()
 	header_text.font = "Maple Mono NF CN bold 13"
 	header_text.valign = "center"
 
-	local dnd = header_button("󰖔")
+	local dnd = header_button("󰖔", palette.mauve.hex)
 	local function refresh_dnd()
-		dnd.widget.bg = naughty.suspended and theme.focus or (palette.surface1.hex .. ALPHA)
+		dnd.widget.bg = naughty.suspended and theme.focus or (palette.mauve.hex .. "26")
 		markup(
 			dnd.text,
 			"󰖔",
-			naughty.suspended and palette.base.hex or palette.subtext0.hex,
+			naughty.suspended and palette.base.hex or palette.mauve.hex,
 			"JetBrainsMono Nerd Font Mono 12"
 		)
 	end
 	dnd.widget:connect_signal("mouse::enter", function()
 		if not naughty.suspended then
-			markup(dnd.text, "󰖔", palette.text.hex, "JetBrainsMono Nerd Font Mono 12")
+			dnd.widget.bg = palette.mauve.hex .. "4D"
 		end
 	end)
 	dnd.widget:connect_signal("mouse::leave", refresh_dnd)
@@ -408,13 +439,7 @@ local function create()
 	naughty.connect_signal("property::suspended", refresh_dnd)
 	refresh_dnd()
 
-	local clear = header_button("󰆴")
-	clear.widget:connect_signal("mouse::enter", function()
-		markup(clear.text, "󰆴", palette.red.hex, "JetBrainsMono Nerd Font Mono 12")
-	end)
-	clear.widget:connect_signal("mouse::leave", function()
-		markup(clear.text, "󰆴", palette.subtext0.hex, "JetBrainsMono Nerd Font Mono 12")
-	end)
+	local clear = header_button("󰆴", palette.red.hex)
 	clear.widget:buttons(gears.table.join(awful.button({}, 1, function()
 		notifications.clear()
 	end)))
@@ -457,6 +482,7 @@ end
 
 function M.show()
 	create()
+	awesome.emit_signal("notification_center::opened")
 
 	local s = awful.screen.focused()
 	local geo = s.geometry

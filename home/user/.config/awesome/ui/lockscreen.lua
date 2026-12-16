@@ -7,6 +7,8 @@ local naughty = require("naughty")
 local pam = require("liblua_pam")
 local wibox = require("wibox")
 local wallpaper = require("lib.wallpaper")
+local weather = require("ui.weather")
+local settings = require("config.settings")
 
 local lockscreen = {
 	visible = false,
@@ -99,7 +101,7 @@ local function create_lockscreen_ui(s)
 
 	-- Date widget
 	local date_widget = wibox.widget({
-		format = '<span foreground="' .. mocha.subtext1.hex .. '">%Y年%m月%d日</span>',
+		format = '<span foreground="' .. mocha.subtext1.hex .. '">' .. (settings.date_format or "%a %d/%m") .. "</span>",
 		font = "Maple Mono NF CN 16",
 		halign = "center",
 		widget = wibox.widget.textclock,
@@ -170,6 +172,15 @@ local function create_lockscreen_ui(s)
 		widget = wibox.container.background,
 	})
 
+	-- Weather forecast card above the lock block; centering the pair moves
+	-- the lock block down the screen.
+	local column = wibox.widget({
+		weather.create_box(true),
+		ui_container,
+		spacing = 16,
+		layout = wibox.layout.fixed.vertical,
+	})
+
 	if wallpaper_widget then
 		lock_container:setup({
 			{
@@ -180,7 +191,7 @@ local function create_lockscreen_ui(s)
 			},
 			{
 				{
-					ui_container,
+					column,
 					left = 50,
 					right = 50,
 					top = 50,
@@ -197,7 +208,7 @@ local function create_lockscreen_ui(s)
 		lock_container:setup({
 			{
 				{
-					ui_container,
+					column,
 					left = 50,
 					right = 50,
 					top = 50,

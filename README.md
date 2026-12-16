@@ -1,8 +1,8 @@
 # awesome-dots
 
-A dynamic tiling + floating awesomewm dots
+Dynamic tiling + scrolling + floating AwesomeWM dots
 
-Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/) 
+Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhktmdzhg/)
 
 ![awesome](https://getbricked.github.io/awesome.png)
 

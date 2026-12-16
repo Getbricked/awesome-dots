@@ -2,6 +2,7 @@
 local awful = require("awful")
 local gears = require("gears")
 local theme = require("themes.theme")
+local palette = require("themes.mocha")
 local wibox = require("wibox")
 local popup = require("lib.popup")
 local xresources = require("beautiful.xresources")
@@ -95,21 +96,43 @@ local function esc(s)
 	return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
-local function column_markup(sections)
+local section_colors = {
+	palette.pink.hex,
+	palette.peach.hex,
+	palette.green.hex,
+	palette.sky.hex,
+	palette.mauve.hex,
+	palette.yellow.hex,
+	palette.red.hex,
+	palette.teal.hex,
+	palette.lavender.hex,
+	palette.maroon.hex,
+	palette.blue.hex,
+	palette.rosewater.hex,
+}
+
+local function column_markup(sections, color_offset)
 	local parts = {}
-	for _, sec in ipairs(sections) do
+	for si, sec in ipairs(sections) do
+		local color = section_colors[((si - 1 + color_offset) % #section_colors) + 1]
 		parts[#parts + 1] = string.format(
 			'<span foreground="%s" size="larger"><b>%s</b></span>\n',
-			theme.focus,
+			color,
 			esc(sec[1])
 		)
 		for _, row in ipairs(sec[2]) do
 			if row[1] == "" then
-				parts[#parts + 1] = "  " .. esc(row[2]) .. "\n"
+				parts[#parts + 1] = string.format(
+					'  <span foreground="%s">%s</span>\n',
+					palette.subtext0.hex,
+					esc(row[2])
+				)
 			else
 				parts[#parts + 1] = string.format(
-					"<b>%s</b>  %s\n",
+					'<span foreground="%s"><b>%s</b></span>  <span foreground="%s">%s</span>\n',
+					color,
 					esc(row[1] .. string.rep(" ", math.max(1, 26 - #row[1]))),
+					palette.text.hex,
 					esc(row[2])
 				)
 			end
@@ -156,8 +179,8 @@ local function create()
 	box:setup({
 		{
 			{
-				text_widget(column_markup(sections_left)),
-				text_widget(column_markup(sections_right)),
+				text_widget(column_markup(sections_left, 0)),
+				text_widget(column_markup(sections_right, #sections_left)),
 				spacing = dpi(24),
 				layout = wibox.layout.fixed.horizontal,
 			},

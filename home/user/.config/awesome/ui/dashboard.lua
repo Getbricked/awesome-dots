@@ -9,6 +9,7 @@ local naughty = require("naughty")
 local lockscreen = require("ui.lockscreen")
 local popup = require("lib.popup")
 local animation = require("lib.animation")
+local weather = require("ui.weather")
 
 local dashboard = {}
 
@@ -74,7 +75,7 @@ local function create_current_playing()
 		40,
 		0,
 		false,
-		400,
+		300,
 		wibox.container.scroll.step_functions.linear_back_and_forth
 	)
 
@@ -124,18 +125,15 @@ end
 local function create_dnd_button()
 	local button = wibox.widget({
 		{
-			{
-				text = "󰖔",
-				font = "JetBrainsMono Nerd Font Mono 50",
-				halign = "center",
-				valign = "center",
-				widget = wibox.widget.textbox,
-			},
-			widget = wibox.container.margin,
-			margins = 15,
+			text = "󰖔",
+			font = "JetBrainsMono Nerd Font Mono 36",
+			halign = "center",
+			valign = "center",
+			widget = wibox.widget.textbox,
 		},
 		id = "button_bg",
-		bg = naughty.suspended and theme.focus or palette.surface0.hex,
+		fg = palette.mauve.hex,
+		bg = naughty.suspended and theme.focus or (palette.mauve.hex .. "33"),
 		shape = gears.shape.circle,
 		widget = wibox.container.background,
 		forced_width = 90,
@@ -143,12 +141,14 @@ local function create_dnd_button()
 	})
 
 	local function refresh()
-		button:get_children_by_id("button_bg")[1].bg = naughty.suspended and theme.focus or palette.surface0.hex
+		local bg = button:get_children_by_id("button_bg")[1]
+		bg.bg = naughty.suspended and theme.focus or (palette.mauve.hex .. "33")
+		bg.fg = naughty.suspended and palette.base.hex or palette.mauve.hex
 	end
 
 	button:connect_signal("mouse::enter", function()
 		if not naughty.suspended then
-			button:get_children_by_id("button_bg")[1].bg = palette.surface1.hex
+			button:get_children_by_id("button_bg")[1].bg = palette.mauve.hex .. "59"
 		end
 	end)
 
@@ -236,7 +236,8 @@ local function create_control(cfg)
 			{
 				id = "icon_text",
 				text = cfg.icon,
-				font = "JetBrainsMono Nerd Font Mono 16",
+				font = "JetBrainsMono Nerd Font Mono 22",
+				valign = "center",
 				halign = "center",
 				widget = wibox.widget.textbox,
 			},
@@ -246,11 +247,13 @@ local function create_control(cfg)
 		id = "icon_bg",
 		bg = palette.surface0.hex,
 		shape = gears.shape.rounded_rect,
+		forced_width = 50,
 		widget = wibox.container.background,
 	})
 
 	local function update_icon()
-		icon:get_children_by_id("icon_text")[1].text = cfg.icon_for(value, muted)
+		local glyph, color = cfg.icon_for(value, muted)
+		icon:get_children_by_id("icon_text")[1].markup = "<span foreground='" .. color .. "'>" .. glyph .. "</span>"
 	end
 
 	local updating = false
@@ -316,7 +319,7 @@ local function create_volume_control()
 	return create_control({
 		minimum = 0,
 		maximum = 150,
-		icon = "󰕾",
+		icon = "\u{F057E}",
 		get = function(cb)
 			awful.spawn.easy_async({ "wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@" }, function(stdout)
 				local vol = stdout:match("Volume: ([%d%.]+)")
@@ -334,13 +337,13 @@ local function create_volume_control()
 		end,
 		icon_for = function(v, m)
 			if m or v == 0 then
-				return "󰖁"
+				return "\u{F075F}", palette.red.hex
 			elseif v < 30 then
-				return ""
+				return "\u{F057F}", palette.blue.hex
 			elseif v < 70 then
-				return "󰖀"
+				return "\u{F0580}", palette.blue.hex
 			else
-				return "󰕾"
+				return "\u{F057E}", palette.blue.hex
 			end
 		end,
 	})
@@ -350,7 +353,7 @@ local function create_brightness_control()
 	return create_control({
 		minimum = 0,
 		maximum = 95,
-		icon = "󰃚",
+		icon = "\u{F0599}",
 		get = function(cb)
 			awful.spawn.easy_async({ "brightnessctl", "i" }, function(stdout)
 				local cur = tonumber(stdout:match("Current brightness: (%d+)"))
@@ -366,33 +369,30 @@ local function create_brightness_control()
 		end,
 		icon_for = function(v)
 			if v == 0 then
-				return "󰃛"
+				return "\u{F00DE}", palette.overlay1.hex
 			elseif v < 30 then
-				return "󰃞"
+				return "\u{F00DE}", palette.yellow.hex
 			elseif v < 70 then
-				return "󰃠"
+				return "\u{F00DF}", palette.yellow.hex
 			else
-				return "󰃚"
+				return "\u{F0599}", palette.yellow.hex
 			end
 		end,
 	})
 end
 
-local function create_round_button(icon, cmd)
+local function create_round_button(icon, color, cmd)
 	local button = wibox.widget({
 		{
-			{
-				text = icon,
-				font = "JetBrainsMono Nerd Font Mono 50",
-				halign = "center",
-				valign = "center",
-				widget = wibox.widget.textbox,
-			},
-			widget = wibox.container.margin,
-			margins = 15,
+			text = icon,
+			font = "JetBrainsMono Nerd Font Mono 36",
+			halign = "center",
+			valign = "center",
+			widget = wibox.widget.textbox,
 		},
 		id = "button_bg",
-		bg = palette.surface0.hex,
+		fg = color,
+		bg = color .. "33",
 		shape = gears.shape.circle,
 		widget = wibox.container.background,
 		forced_width = 90,
@@ -400,11 +400,11 @@ local function create_round_button(icon, cmd)
 	})
 
 	button:connect_signal("mouse::enter", function()
-		button:get_children_by_id("button_bg")[1].bg = palette.surface1.hex
+		button:get_children_by_id("button_bg")[1].bg = color .. "59"
 	end)
 
 	button:connect_signal("mouse::leave", function()
-		button:get_children_by_id("button_bg")[1].bg = palette.surface0.hex
+		button:get_children_by_id("button_bg")[1].bg = color .. "33"
 	end)
 
 	button:connect_signal("button::press", function(_, _, _, button)
@@ -440,16 +440,16 @@ local function create_power_grid()
 
 	local btn_lists = {
 		create_dnd_button(),
-		create_round_button("", function()
+		create_round_button("", palette.blue.hex, function()
 			lockscreen.show()
 		end),
-		create_round_button("", function()
+		create_round_button("", palette.red.hex, function()
 			confirm("Power off?", { "systemctl", "poweroff" })
 		end),
-		create_round_button("󰜉", function()
+		create_round_button("󰜉", palette.yellow.hex, function()
 			confirm("Reboot?", { "systemctl", "reboot" })
 		end),
-		create_round_button("󰍃", function()
+		create_round_button("󰍃", palette.green.hex, function()
 			confirm("Log out?", { "loginctl", "terminate-user", os.getenv("USER") })
 		end),
 	}
@@ -469,7 +469,7 @@ function dashboard.create()
 	dashboard_wibox = wibox({
 		screen = screen.primary,
 		width = screen.primary.geometry.width / 2,
-		height = 520,
+		height = 580,
 		x = screen.primary.geometry.width / 4,
 		y = 30,
 		ontop = true,
@@ -485,19 +485,35 @@ function dashboard.create()
 		{
 			{
 				{
-					create_info_rows(),
-					halign = "center",
-					widget = wibox.container.place,
-				},
-				{
-					create_current_playing(),
-					halign = "center",
-					widget = wibox.container.place,
-				},
-				{
-					create_media_controls(),
-					halign = "center",
-					widget = wibox.container.place,
+					{
+						{
+							{
+								create_info_rows(),
+								halign = "center",
+								widget = wibox.container.place,
+							},
+							{
+								create_current_playing(),
+								halign = "center",
+								widget = wibox.container.place,
+							},
+							{
+								create_media_controls(),
+								halign = "center",
+								widget = wibox.container.place,
+							},
+							spacing = 10,
+							layout = wibox.layout.fixed.vertical,
+						},
+						bg = palette.surface0.hex .. "99",
+						shape = function(cr, w, h)
+							gears.shape.rounded_rect(cr, w, h, 10)
+						end,
+						widget = wibox.container.background,
+					},
+					weather.create(),
+					spacing = 20,
+					layout = wibox.layout.flex.horizontal,
 				},
 				{
 					create_volume_control(),

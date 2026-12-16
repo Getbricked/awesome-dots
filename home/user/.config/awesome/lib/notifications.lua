@@ -7,6 +7,16 @@ local settings = require("config.settings")
 
 local M = {}
 
+-- naughty.set_suspended doesn't emit property::suspended; make it so
+local set_suspended = naughty.set_suspended
+naughty.set_suspended = function(value)
+	local changed = naughty.suspended ~= value
+	set_suspended(value)
+	if changed then
+		naughty.emit_signal("property::suspended", value)
+	end
+end
+
 local notification_ids = {}
 
 M.history = {}
@@ -15,6 +25,7 @@ local function history_changed()
 	if M.on_history_changed then
 		M.on_history_changed()
 	end
+	awesome.emit_signal("notifications::count", #M.history)
 end
 
 local function record(n)

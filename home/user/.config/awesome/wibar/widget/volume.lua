@@ -2,16 +2,17 @@ local awful = require("awful")
 local wibox = require("wibox")
 local naughty = require("naughty")
 local theme = require("themes.theme")
+local palette = require("themes.mocha")
 
 local font = theme.font
 local volume_widget = wibox.widget.textbox()
 volume_widget.font = font
 
-local mic_widget = wibox.widget.textbox()
-mic_widget.font = font
+local mic_widget = theme.glyph()
+local vol_icon = theme.glyph()
 
-local vol_icons = { "󰕿", "󰖀", "󰕾", "󰝟" }
-local mic_icons = { "󰍬", "󰍭" }
+local vol_icons = { "\u{F057F}", "\u{F0580}", "\u{F057E}", "\u{F075F}" }
+local mic_icons = { "\u{F036C}", "\u{F036D}" }
 local vol_notification_id = nil
 local mic_notification_id = nil
 
@@ -30,23 +31,19 @@ local function update_volume()
 				vol = 0
 			end
 
-			local icon_markup
 			local icon_plain
 			if muted then
-				icon_markup = "<span foreground='red'>" .. vol_icons[4] .. "</span>"
 				icon_plain = vol_icons[4]
 			elseif vol >= 66 then
-				icon_markup = vol_icons[3]
 				icon_plain = vol_icons[3]
 			elseif vol >= 33 then
-				icon_markup = vol_icons[2]
 				icon_plain = vol_icons[2]
 			else
-				icon_markup = vol_icons[1]
 				icon_plain = vol_icons[1]
 			end
 
-			volume_widget:set_markup(icon_markup .. " " .. vol .. "% ")
+			vol_icon:set(icon_plain, muted and palette.red.hex or palette.blue.hex)
+			volume_widget:set_markup(" " .. vol .. "%")
 
 			if is_first_run then
 				last_vol = vol
@@ -83,9 +80,9 @@ local function update_mic()
 	awful.spawn.easy_async_with_shell("pactl get-source-mute @DEFAULT_SOURCE@", function(stdout)
 		local muted = stdout:match("Mute: yes") and true or false
 		if muted then
-			mic_widget:set_markup("<span foreground='red'>" .. mic_icons[2] .. "</span>")
+			mic_widget:set(mic_icons[2], palette.red.hex)
 		else
-			mic_widget:set_markup(mic_icons[1])
+			mic_widget:set(mic_icons[1], palette.lavender.hex)
 		end
 
 		if last_mic_muted == nil then
@@ -94,7 +91,7 @@ local function update_mic()
 			last_mic_muted = muted
 			local notif = naughty.notify({
 				title = muted and "Mic muted" or "Mic unmuted",
-				text = muted and "󰍭 Microphone is muted" or "󰍬 Microphone is on",
+				text = muted and (mic_icons[2] .. " Microphone is muted") or (mic_icons[1] .. " Microphone is on"),
 				timeout = 1.5,
 				replaces_id = mic_notification_id,
 			})
@@ -107,7 +104,13 @@ mic_widget:connect_signal("button::press", function()
 	awful.spawn("pactl set-source-mute @DEFAULT_SOURCE@ toggle")
 end)
 
-volume_widget:connect_signal("button::press", function(_, _, _, button)
+local speaker = wibox.widget({
+	vol_icon,
+	volume_widget,
+	layout = wibox.layout.fixed.horizontal,
+})
+
+speaker:connect_signal("button::press", function(_, _, _, button)
 	if button == 1 then
 		awful.spawn("pactl set-sink-mute @DEFAULT_SINK@ toggle")
 	elseif button == 4 then
@@ -134,9 +137,9 @@ update_mic()
 
 local layout = wibox.widget({
 	mic_widget,
-	volume_widget,
+	speaker,
 	spacing = 10,
 	layout = wibox.layout.fixed.horizontal,
 })
 
-return layout
+return (theme.pill(layout, palette.blue.hex .. "33"))

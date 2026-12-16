@@ -7,6 +7,10 @@ M.editor_cmd = M.terminal .. " -e " .. M.editor
 -- Minutes without input before the screen locks
 M.lock_after = 10
 
+-- Gap around tiled windows (px). Windows end up 2 * gap from the screen
+-- edge, and the wibar uses the same inset so their edges line up.
+M.gap = 8
+
 -- Width of a new column in the scrolling layout (fraction of the screen)
 M.column_width = 0.5
 
@@ -33,6 +37,16 @@ M.wallpaper = {
 		["HDMI-0"] = wallpapers .. "/yourname.jpg",
 	},
 }
+
+-- Dashboard weather (wttr.in). location = "" uses IP geolocation, which
+-- only resolves to central Hanoi here, so pin Son Tay by coordinates.
+M.weather = {
+	location = "21.1382,105.5050", -- Son Tay, Ha Noi
+	interval = 1800, -- seconds
+}
+
+-- Date shown on the lock screen (Lua os.date format)
+M.date_format = "%Y年%m月%d日"
 
 M.touchpad = {
 	name = "pointer:SYNA329D:00 06CB:CE14 Touchpad",

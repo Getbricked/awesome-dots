@@ -4,6 +4,7 @@ local gears = require("gears")
 local beautiful = require("beautiful")
 
 local theme = require("themes.theme")
+local settings = require("config.settings")
 local font = theme.font
 
 local powerdaemon = require("wibar.widget.powerdaemon")
@@ -13,22 +14,22 @@ local network_widget = require("wibar.widget.network")
 local create_taglist = require("wibar.widget.tag")
 local create_layoutbox = require("wibar.widget.layout")
 local calendar = require("ui.calendar")
-local notification_center = require("ui.notification_center")
+local dashboard = require("ui.dashboard")
+local notif_widget = require("wibar.widget.notification")
+local tray_widget = require("wibar.widget.systray")
 
 local mytextclock = wibox.widget.textclock()
 mytextclock:connect_signal("button::press", function(_, _, _, button)
 	if button == 1 then
 		calendar.toggle()
 	elseif button == 3 then
-		notification_center.toggle()
+		dashboard.toggle()
 	end
 end)
 
 beautiful.tasklist_font = font
 beautiful.taglist_font = font
 mytextclock.font = font
-powerdaemon.font = font
-battery.font = font
 
 screen.connect_signal("request::desktop_decoration", function(s)
 	s.mytaglist = create_taglist(s)
@@ -57,12 +58,10 @@ screen.connect_signal("request::desktop_decoration", function(s)
 		position = "top",
 		screen = s,
 		bg = "transparent",
-		margins = {
-			left = 18,
-			right = 18,
-		},
+		-- same inset as tiled windows (2 * gap from the screen edge)
+		margins = { left = 2 * settings.gap, right = 2 * settings.gap },
 		shape = function(cr, width, height)
-			gears.shape.rounded_rect(cr, width, height, 8)
+			gears.shape.rounded_rect(cr, width, height, 6) -- same radius as item pills
 		end,
 		widget = {
 			layout = wibox.layout.stack,
@@ -71,21 +70,47 @@ screen.connect_signal("request::desktop_decoration", function(s)
 				{
 					layout = wibox.layout.fixed.horizontal,
 					powerdaemon,
-					s.mytaglist,
+					(theme.pill(s.mytaglist, theme.focus .. "33")),
 				},
 				nil,
 				{
 					layout = wibox.layout.fixed.horizontal,
 					volume_widget,
-					wibox.widget.systray(),
+					tray_widget,
+					{ -- fallback for XEmbed-only apps; no gap while it's empty
+						wibox.widget.systray(),
+						left = 6,
+						draw_empty = false,
+						widget = wibox.container.margin,
+					},
 					network_widget,
 					battery,
 					s.mylayoutbox,
 				},
 			},
 			{
+				-- "outside": clock keeps its width and stays exactly centered
+				{
+					{
+						notif_widget.dnd,
+						right = 8,
+						widget = wibox.container.margin,
+					},
+					halign = "right",
+					widget = wibox.container.place,
+				},
 				mytextclock,
-				widget = wibox.container.place,
+				{
+					{
+						notif_widget.bell,
+						left = 8,
+						widget = wibox.container.margin,
+					},
+					halign = "left",
+					widget = wibox.container.place,
+				},
+				expand = "outside",
+				layout = wibox.layout.align.horizontal,
 			},
 		},
 	})

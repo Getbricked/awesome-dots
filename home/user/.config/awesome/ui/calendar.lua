@@ -17,6 +17,16 @@ local cur_m = os.date("*t").month
 local notes_dir = os.getenv("HOME") .. "/notes"
 local accent = theme.focus
 local weekdays = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }
+-- one mocha color per weekday column: Mon .. Sun
+local day_colors = {
+	palette.blue.hex,
+	palette.teal.hex,
+	palette.green.hex,
+	palette.yellow.hex,
+	palette.peach.hex,
+	palette.mauve.hex,
+	palette.red.hex,
+}
 local cell_size = 44
 
 local body = wibox.layout.fixed.vertical()
@@ -51,7 +61,7 @@ local edit_row = wibox.widget({
 		bottom = 4,
 		widget = wibox.container.margin,
 	},
-	bg = palette.surface0.hex,
+	bg = palette.surface0.hex .. "99",
 	shape = gears.shape.rounded_rect,
 	widget = wibox.container.background,
 })
@@ -118,7 +128,7 @@ local function start_edit(day)
 	edit_grabber:start()
 end
 
-local function make_header_button(label, action)
+local function make_header_button(label, color, action)
 	local b = wibox.widget({
 		{
 			{
@@ -132,15 +142,16 @@ local function make_header_button(label, action)
 			bottom = 3,
 			widget = wibox.container.margin,
 		},
-		bg = palette.surface0.hex,
+		fg = color,
+		bg = color .. "26",
 		shape = gears.shape.rounded_rect,
 		widget = wibox.container.background,
 	})
 	b:connect_signal("mouse::enter", function()
-		b.bg = palette.surface1.hex
+		b.bg = color .. "4D"
 	end)
 	b:connect_signal("mouse::leave", function()
-		b.bg = palette.surface0.hex
+		b.bg = color .. "26"
 	end)
 	b:connect_signal("button::press", function(_, _, _, button)
 		if button == 1 then
@@ -192,7 +203,7 @@ local function read_note_snippet(day)
 	return first
 end
 
-local function make_day_cell(day)
+local function make_day_cell(day, color)
 	local now = os.date("*t")
 	local is_today = day == now.day and cur_m == now.month and cur_y == now.year
 	local has_note = read_note_snippet(day) ~= nil
@@ -201,7 +212,7 @@ local function make_day_cell(day)
 	if has_note then
 		dot = wibox.widget({
 			wibox.widget({
-				bg = accent,
+				bg = is_today and palette.base.hex or color,
 				shape = gears.shape.circle,
 				forced_width = 7,
 				forced_height = 7,
@@ -231,8 +242,8 @@ local function make_day_cell(day)
 			dot,
 			layout = wibox.layout.stack,
 		},
-		bg = is_today and accent or palette.surface0.hex,
-		fg = is_today and "#000000" or "#ffffff",
+		bg = is_today and accent or color .. "26",
+		fg = is_today and palette.base.hex or color,
 		shape = gears.shape.rounded_rect,
 		forced_width = cell_size,
 		forced_height = cell_size,
@@ -240,11 +251,11 @@ local function make_day_cell(day)
 	})
 
 	cell:connect_signal("mouse::enter", function()
-		cell.bg = is_today and accent or palette.surface1.hex
+		cell.bg = is_today and accent or color .. "4D"
 	end)
 
 	cell:connect_signal("mouse::leave", function()
-		cell.bg = is_today and accent or palette.surface0.hex
+		cell.bg = is_today and accent or color .. "26"
 	end)
 
 	cell:connect_signal("button::press", function(_, _, _, button)
@@ -272,21 +283,24 @@ function calendar.rebuild()
 
 	body:reset()
 
-	local title = wibox.widget.textbox(os.date("%B %Y", os.time({ year = cur_y, month = cur_m, day = 1 })))
+	local title = wibox.widget.textbox(
+		'<span foreground="' .. palette.pink.hex .. '">'
+			.. os.date("%B %Y", os.time({ year = cur_y, month = cur_m, day = 1 })) .. "</span>"
+	)
 	title.font = "Maple Mono NF CN Bold 11"
 	title.halign = "center"
 	-- Removed title.forced_width so it sizes dynamically to the text content
 
 	local header = wibox.widget({
 		{
-			make_header_button("‹", prev_month),
+			make_header_button("‹", palette.lavender.hex, prev_month),
 			title,
-			make_header_button("›", next_month),
+			make_header_button("›", palette.lavender.hex, next_month),
 			spacing = 8,
 			layout = wibox.layout.fixed.horizontal,
 		},
 		nil,
-		make_header_button("Today", goto_today),
+		make_header_button("Today", palette.green.hex, goto_today),
 		layout = wibox.layout.align.horizontal,
 	})
 
@@ -294,16 +308,25 @@ function calendar.rebuild()
 		spacing = 4,
 		layout = wibox.layout.fixed.horizontal,
 	})
-	for _, d in ipairs(weekdays) do
+	for idx, d in ipairs(weekdays) do
 		local w = wibox.widget({
 			{
-				text = d,
-				font = "Maple Mono NF CN Bold 11",
-				halign = "center",
-				widget = wibox.widget.textbox,
+				{
+					text = d,
+					font = "Maple Mono NF CN Bold 11",
+					halign = "center",
+					widget = wibox.widget.textbox,
+				},
+				left = 4,
+				right = 4,
+				widget = wibox.container.margin,
 			},
+			fg = day_colors[idx],
+			bg = day_colors[idx] .. "26",
+			shape = gears.shape.rounded_rect,
 			forced_width = cell_size,
-			widget = wibox.container.place,
+			forced_height = 22,
+			widget = wibox.container.background,
 		})
 		weekday_row:add(w)
 	end
@@ -318,7 +341,8 @@ function calendar.rebuild()
 	for i = 1, 42 do
 		local day = i - offset
 		if day >= 1 and day <= dim then
-			grid:add(make_day_cell(day))
+			local col = (i - 1) % 7 + 1
+			grid:add(make_day_cell(day, day_colors[col]))
 		else
 			grid:add(make_placeholder())
 		end
