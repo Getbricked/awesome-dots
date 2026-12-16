@@ -24,8 +24,13 @@ local nightmode = require("lib.nightmode")
 local notifications = require("lib.notifications")
 local media = require("lib.media")
 local window = require("lib.window")
-require("ui.tag_switcher")
+local tag_switcher = require("ui.tag_switcher")
 
+-- Switchers (hold modifier, Tab cycles, release picks)
+tag_switcher.tags({ super })
+tag_switcher.windows({ alt })
+
+-- Mouse
 awful.mouse.append_global_mousebindings({
 	button({}, 3, function()
 		spawn("rofi -show drun")
@@ -35,72 +40,96 @@ awful.mouse.append_global_mousebindings({
 })
 
 keyboard.append_global_keybindings({
-
+	-- Session
 	key({ super, ctrl }, "r", awesome.restart),
-
-	key({ super }, "Return", function()
-		spawn(settings.terminal)
-	end),
-
+	key({ super, ctrl }, "q", awesome.quit),
 	key({ super }, "l", function()
 		lockscreen.show()
 	end),
 
+	-- Apps
+	key({ super }, "Return", function()
+		spawn(settings.terminal)
+	end),
 	key({ super }, "d", function()
 		spawn("rofi -show drun")
 	end),
-
 	key({ super, alt }, "v", function()
 		spawn.with_shell("CM_LAUNCHER=rofi clipmenu")
 	end),
-
 	key({ super }, "v", function()
 		spawn("env GTK_THEME=Flat-Remix-GTK-Blue-Dark pavucontrol")
 	end),
-
-	key({ super }, "n", function()
-		nightmode.select()
-	end),
-
 	key({ super }, "e", function()
 		spawn("thunar")
 	end),
-
-	key({ super }, "a", function()
-		dashboard.toggle()
-	end),
-
-	key({ super }, "p", function()
-		notification_center.toggle()
-	end),
-
-	key({ super }, "h", function()
-		keybinds_help.toggle()
-	end),
-
-	key({ super }, "c", function()
-		calendar.toggle()
-	end),
-
 	key({ super }, "w", function()
 		wallpaper.select()
 	end),
-
 	key({ super }, "b", function()
 		spawn("xdg-open https://about:blank")
 	end),
 
-	key({ super, shift }, "b", function()
-		for s in _G.screen do
-			if s.mywibox then
-				s.wibar_hidden = s.mywibox.visible
-				s.mywibox.visible = not s.wibar_hidden
-			end
+	-- Menus / overlays
+	key({ super }, "a", function()
+		dashboard.toggle()
+	end),
+	key({ super }, "p", function()
+		notification_center.toggle()
+	end),
+	key({ super }, "h", function()
+		keybinds_help.toggle()
+	end),
+	key({ super }, "c", function()
+		calendar.toggle()
+	end),
+	key({ super }, "n", function()
+		nightmode.select()
+	end),
+
+	-- Tag / window focus
+	key({ super }, "Escape", tag.history.restore),
+	key({ super }, "Left", function()
+		awful.client.focus.global_bydirection("left")
+		if client.focus then
+			client.focus:raise()
+			scrolling.reveal(client.focus)
+		end
+	end),
+	key({ super }, "Right", function()
+		awful.client.focus.global_bydirection("right")
+		if client.focus then
+			client.focus:raise()
+			scrolling.reveal(client.focus)
+		end
+	end),
+	key({ super }, "Up", function()
+		awful.client.focus.global_bydirection("up")
+		if client.focus then
+			client.focus:raise()
+		end
+	end),
+	key({ super }, "Down", function()
+		awful.client.focus.global_bydirection("down")
+		if client.focus then
+			client.focus:raise()
 		end
 	end),
 
-	key({ super, ctrl }, "q", awesome.quit),
+	-- Layout / window management
+	key({ super }, "space", function()
+		local c = client.focus
+		if c and c.valid then
+			c.floating = not c.floating
 
+			if c.floating then
+				awful.placement.centered(c, { honor_workarea = true })
+			end
+		end
+	end),
+	key({ super, ctrl }, "space", function()
+		awful.layout.inc(1)
+	end),
 	key({ super }, "s", function()
 		local t = awful.screen.focused().selected_tag
 		if not t then
@@ -117,155 +146,16 @@ keyboard.append_global_keybindings({
 			notifications.notify("keep_mapped", "Stream-park", on and "Enabled" or "Disabled")
 		end
 	end),
-
-	key({}, "XF86MonBrightnessUp", function()
-		spawn("brightnessctl s +10%")
-		awesome.emit_signal("widget::brightness")
-	end),
-
-	key({}, "XF86MonBrightnessDown", function()
-		awful.spawn.easy_async_with_shell("brightnessctl i", function(stdout)
-			local level = tonumber(stdout:match("(%d+)%%"))
-			if level and level > 10 then
-				spawn("brightnessctl s " .. (level - 10) .. "%")
-			end
-			awesome.emit_signal("widget::brightness")
-		end)
-	end),
-
-	key({}, "XF86AudioRaiseVolume", function()
-		spawn("pactl set-sink-volume @DEFAULT_SINK@ +5%", false)
-		awesome.emit_signal("widget::volume")
-	end),
-
-	key({}, "XF86AudioLowerVolume", function()
-		spawn("pactl set-sink-volume @DEFAULT_SINK@ -5%", false)
-		awesome.emit_signal("widget::volume")
-	end),
-
-	key({}, "XF86AudioMute", function()
-		spawn("pactl set-sink-mute @DEFAULT_SINK@ toggle", false)
-		awesome.emit_signal("widget::volume")
-	end),
-
-	key({}, "XF86AudioMicMute", function()
-		spawn("pactl set-source-mute @DEFAULT_SOURCE@ toggle", false)
-		awesome.emit_signal("widget::volume")
-	end),
-
-	key({}, "XF86AudioPlay", function()
-		media.control("play-pause")
-	end),
-
-	key({}, "XF86AudioPrev", function()
-		media.control("previous")
-	end),
-
-	key({}, "XF86AudioNext", function()
-		media.control("next")
-	end),
-
-	key({}, "XF86AudioStop", function()
-		media.control("stop")
-	end),
-
-	key({}, "XF86TouchpadToggle", function()
-		spawn.with_shell("xinput set-prop $(xinput list --id-only '" .. settings.touchpad.name .. "') 325 0")
-	end),
-
-	key({}, "XF86WLAN", function()
-		spawn("nmcli radio wifi toggle", false)
-	end),
-
-	key({}, "XF86Bluetooth", function()
-		spawn.with_shell("bluetoothctl power off && sleep 1 && bluetoothctl power on")
-	end),
-
-	key({}, "XF86Sleep", function()
-		spawn("systemctl suspend", false)
-	end),
-
-	key({ super, shift }, "s", function()
-		spawn.with_shell("systemctl --user stop clipmenud.service")
-		local ss = awful.screenshot({
-			interactive = true,
-			directory = "/tmp",
-		})
-
-		ss:connect_signal("file::saved", function(_, file_path)
-			spawn.with_shell(
-				"xclip -selection clipboard -t image/png -i '" .. file_path .. "' && rm '" .. file_path .. "'"
-			)
-
-			gears.timer.start_new(1, function()
-				spawn.with_shell("systemctl --user start clipmenud.service")
-				return false
-			end)
-		end)
-
-		ss:connect_signal("snipping::cancelled", function()
-			spawn.with_shell("systemctl --user start clipmenud.service")
-		end)
-
-		ss:refresh()
-	end),
-
-	key({ super }, "Escape", tag.history.restore),
-
-	key({ super }, "Tab", function()
-		awful.client.focus.history.previous()
-		if client.focus then
-			client.focus:raise()
-		end
-	end),
-
-	key({ super }, "Left", function()
-		awful.client.focus.global_bydirection("left")
-		if client.focus then
-			client.focus:raise()
-			scrolling.reveal(client.focus)
-		end
-	end),
-
-	key({ super }, "Right", function()
-		awful.client.focus.global_bydirection("right")
-		if client.focus then
-			client.focus:raise()
-			scrolling.reveal(client.focus)
-		end
-	end),
-
-	key({ super }, "Up", function()
-		awful.client.focus.global_bydirection("up")
-		if client.focus then
-			client.focus:raise()
-		end
-	end),
-
-	key({ super }, "Down", function()
-		awful.client.focus.global_bydirection("down")
-		if client.focus then
-			client.focus:raise()
-		end
-	end),
-
-	key({ super }, "space", function()
-		local c = client.focus
-		if c and c.valid then
-			c.floating = not c.floating
-
-			if c.floating then
-				awful.placement.centered(c, { honor_workarea = true })
+	key({ super, shift }, "b", function()
+		for s in _G.screen do
+			if s.mywibox then
+				s.wibar_hidden = s.mywibox.visible
+				s.mywibox.visible = not s.wibar_hidden
 			end
 		end
 	end),
 
-	key({ super, ctrl }, "space", function()
-		awful.layout.inc(1)
-	end),
-})
-
-keyboard.append_global_keybindings({
+	-- Layout / window sizing
 	key({ super, shift }, "Left", function()
 		local c = client.focus
 		if c and c.valid then
@@ -279,7 +169,6 @@ keyboard.append_global_keybindings({
 			end
 		end
 	end),
-
 	key({ super, shift }, "Right", function()
 		local c = client.focus
 		if c and c.valid then
@@ -293,7 +182,6 @@ keyboard.append_global_keybindings({
 			end
 		end
 	end),
-
 	key({ super, shift }, "Up", function()
 		local c = client.focus
 		if c and c.valid then
@@ -305,7 +193,6 @@ keyboard.append_global_keybindings({
 			end
 		end
 	end),
-
 	key({ super, shift }, "Down", function()
 		local c = client.focus
 		if c and c.valid then
@@ -318,22 +205,21 @@ keyboard.append_global_keybindings({
 		end
 	end),
 
+	-- Move windows between tags / screens
 	key({ super, alt }, "Left", function()
 		window.move("left", true)
 	end),
-
 	key({ super, alt }, "Right", function()
 		window.move("right", true)
 	end),
-
 	key({ super, ctrl }, "Left", function()
 		window.move("left")
 	end),
-
 	key({ super, ctrl }, "Right", function()
 		window.move("right")
 	end),
 
+	-- Tags (numrow)
 	key({
 		modifiers = { super },
 		keygroup = "numrow",
@@ -383,6 +269,7 @@ keyboard.append_global_keybindings({
 			end
 		end,
 	}),
+	-- Layouts (numpad)
 	key({
 		modifiers = { super },
 		keygroup = "numpad",
@@ -393,8 +280,90 @@ keyboard.append_global_keybindings({
 			end
 		end,
 	}),
+
+	-- Screenshot
+	key({ super, shift }, "s", function()
+		spawn.with_shell("systemctl --user stop clipmenud.service")
+		local ss = awful.screenshot({
+			interactive = true,
+			directory = "/tmp",
+		})
+
+		ss:connect_signal("file::saved", function(_, file_path)
+			spawn.with_shell(
+				"xclip -selection clipboard -t image/png -i '" .. file_path .. "' && rm '" .. file_path .. "'"
+			)
+
+			gears.timer.start_new(1, function()
+				spawn.with_shell("systemctl --user start clipmenud.service")
+				return false
+			end)
+		end)
+
+		ss:connect_signal("snipping::cancelled", function()
+			spawn.with_shell("systemctl --user start clipmenud.service")
+		end)
+
+		ss:refresh()
+	end),
+
+	-- Hardware / media keys
+	key({}, "XF86MonBrightnessUp", function()
+		spawn("brightnessctl s +10%")
+		awesome.emit_signal("widget::brightness")
+	end),
+	key({}, "XF86MonBrightnessDown", function()
+		awful.spawn.easy_async_with_shell("brightnessctl i", function(stdout)
+			local level = tonumber(stdout:match("(%d+)%%"))
+			if level and level > 10 then
+				spawn("brightnessctl s " .. (level - 10) .. "%")
+			end
+			awesome.emit_signal("widget::brightness")
+		end)
+	end),
+	key({}, "XF86AudioRaiseVolume", function()
+		spawn("pactl set-sink-volume @DEFAULT_SINK@ +5%", false)
+		awesome.emit_signal("widget::volume")
+	end),
+	key({}, "XF86AudioLowerVolume", function()
+		spawn("pactl set-sink-volume @DEFAULT_SINK@ -5%", false)
+		awesome.emit_signal("widget::volume")
+	end),
+	key({}, "XF86AudioMute", function()
+		spawn("pactl set-sink-mute @DEFAULT_SINK@ toggle", false)
+		awesome.emit_signal("widget::volume")
+	end),
+	key({}, "XF86AudioMicMute", function()
+		spawn("pactl set-source-mute @DEFAULT_SOURCE@ toggle", false)
+		awesome.emit_signal("widget::volume")
+	end),
+	key({}, "XF86AudioPlay", function()
+		media.control("play-pause")
+	end),
+	key({}, "XF86AudioPrev", function()
+		media.control("previous")
+	end),
+	key({}, "XF86AudioNext", function()
+		media.control("next")
+	end),
+	key({}, "XF86AudioStop", function()
+		media.control("stop")
+	end),
+	key({}, "XF86TouchpadToggle", function()
+		spawn.with_shell("xinput set-prop $(xinput list --id-only '" .. settings.touchpad.name .. "') 325 0")
+	end),
+	key({}, "XF86WLAN", function()
+		spawn("nmcli radio wifi toggle", false)
+	end),
+	key({}, "XF86Bluetooth", function()
+		spawn.with_shell("bluetoothctl power off && sleep 1 && bluetoothctl power on")
+	end),
+	key({}, "XF86Sleep", function()
+		spawn("systemctl suspend", false)
+	end),
 })
 
+-- Mouse bindings on clients
 client.connect_signal("request::default_mousebindings", function()
 	awful.mouse.append_client_mousebindings({
 		button({}, 1, function(c)
@@ -440,6 +409,7 @@ awful.mouse.resize.add_leave_callback(function(c)
 	end
 end, "mouse.move")
 
+-- Keybindings on focused client
 client.connect_signal("request::default_keybindings", function()
 	keyboard.append_client_keybindings({
 		key({ super }, "f", function(c)
@@ -456,11 +426,9 @@ client.connect_signal("request::default_keybindings", function()
 			end
 			c:raise()
 		end),
-
 		key({ super }, "q", function(c)
 			c:kill()
 		end),
-
 		key({ super, shift }, "q", function()
 			local c = client.focus
 			if c and c.valid and c.pid then

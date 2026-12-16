@@ -47,10 +47,10 @@ Lockscreen + Screenshot + Dashboard by [Nanoka](https://github.com/nhktmdzhg/)
 
 | Key | Action |
 |---|---|
-| `Mod + Tab` | Focus previous window |
+| `Alt + Tab` | Window switcher (windows on current tag, hold Alt) |
+| `Mod + Tab` | Tag switcher (tags with windows, hold Mod) |
 | `Mod + ← ↑ → ↓` | Focus window in direction |
 | `Mod + Escape` | Jump to previous tag |
-| `Alt + Tab` | Cycle tags with windows |
 
 ### Tags (Workspaces)
 

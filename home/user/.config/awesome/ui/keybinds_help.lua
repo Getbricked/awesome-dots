@@ -31,10 +31,10 @@ local sections_left = {
 		{ "Mod + s", "Stream-park current tag" },
 	} },
 	{ "Focus & Navigation", {
-		{ "Mod + Tab", "Focus previous window" },
+		{ "Alt + Tab", "Window switcher (current tag, hold Alt)" },
+		{ "Mod + Tab", "Tag switcher (occupied tags, hold Mod)" },
 		{ "Mod + Arrows", "Focus window in direction" },
 		{ "Mod + Escape", "Jump to previous tag" },
-		{ "Alt + Tab", "Tag switcher popup (occupied tags, hold Alt)" },
 	} },
 	{ "Tags (Workspaces)", {
 		{ "Mod + 1-9", "Switch to tag N" },

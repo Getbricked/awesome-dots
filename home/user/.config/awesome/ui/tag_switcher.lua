@@ -9,7 +9,6 @@ local theme = require("themes.theme")
 
 local M = {}
 
-local alt = "Mod1"
 local shift = "Shift"
 
 local GAP, PAD = 10, 12
@@ -18,7 +17,7 @@ local LABEL_H = 24
 local TMP = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/awesome-tagsw"
 os.execute("mkdir -p " .. TMP)
 
-local box, labels, tags, sel, cancelled
+local box, labels, items, sel, cancelled
 local mru = {}
 local cache = setmetatable({}, { __mode = "k" })
 local active = {}
@@ -130,6 +129,43 @@ local function create_preview(t, s, pw, ph)
 	return w
 end
 
+local function create_window_preview(c, pw, ph)
+	local w = base.make_widget()
+	active[#active + 1] = w
+
+	function w:fit()
+		return pw, ph
+	end
+
+	function w:draw(context, cr, width, height)
+		cr:set_source(gears.color(palette.base.hex))
+		cr:paint()
+		local surf = cache[c]
+		local iw, ih = 0, 0
+		if surf then
+			iw, ih = gsurface.get_size(surf)
+		end
+		if iw > 0 and ih > 0 then
+			local scale = math.min(width / iw, height / ih)
+			cr:translate((width - iw * scale) / 2, (height - ih * scale) / 2)
+			cr:scale(scale, scale)
+			cr:set_source_surface(surf, 0, 0)
+			cr:paint()
+		elseif c.icon then
+			local icon = gsurface(c.icon)
+			local size = math.min(width, height) / 3
+			iw, ih = gsurface.get_size(icon)
+			local scale = size / math.max(iw, ih)
+			cr:translate((width - iw * scale) / 2, (height - ih * scale) / 2)
+			cr:scale(scale, scale)
+			cr:set_source_surface(icon, 0, 0)
+			cr:paint()
+		end
+	end
+
+	return w
+end
+
 local function render()
 	for i, label in ipairs(labels) do
 		if i == sel then
@@ -156,40 +192,148 @@ local function hide()
 end
 
 local function advance(delta)
-	if #tags == 0 then
+	if #items == 0 then
 		return
 	end
-	sel = (sel - 1 + delta) % #tags + 1
+	sel = (sel - 1 + delta) % #items + 1
 	render()
 end
 
-local grabber
-
-grabber = awful.keygrabber({
-	stop_key = alt,
-	stop_event = "release",
-	keybindings = {
-		awful.key({ alt }, "Tab", function()
+-- Popup grid of `collect()`'s items. `mods` (e.g. { "Mod4" }) is held; Tab
+-- cycles, releasing it picks the highlighted item.
+local function switcher(mods, collect, preview, label, pick)
+	local mod = mods[1]
+	local grabber
+	local tab_keys = {
+		awful.key(mods, "Tab", function()
 			advance(1)
 		end),
-		awful.key({ alt, shift }, "Tab", function()
+		awful.key({ mods[1], shift }, "Tab", function()
 			advance(-1)
 		end),
-		awful.key({ alt }, "Escape", function()
-			cancelled = true
-			grabber:stop()
-		end),
-	},
-	start_callback = function()
-		local s = awful.screen.focused()
-		local cur = s.selected_tag
+	}
+	grabber = awful.keygrabber({
+		stop_key = mod,
+		stop_event = "release",
+		keybindings = {
+			tab_keys[1],
+			awful.key({ mods[1], shift }, "Tab", function()
+				advance(-1)
+			end),
+			awful.key(mods, "Escape", function()
+				cancelled = true
+				grabber:stop()
+			end),
+		},
+		-- Only Tab opens it globally; Mod+Escape stays free (Super+Escape = previous tag).
+		root_keybindings = tab_keys,
+		start_callback = function()
+			local s = awful.screen.focused()
+			items, sel = collect(s)
+			cancelled = false
 
-		tags = {}
-		local seen = {}
+			if #items == 0 then
+				return
+			end
+
+			local geo = s.geometry
+			local bw = math.floor(geo.width * 0.5)
+			local bh = math.floor(geo.height * 0.5)
+
+			box = wibox({
+				screen = s,
+				width = bw,
+				height = bh,
+				x = geo.x + math.floor((geo.width - bw) / 2),
+				y = geo.y + math.floor((geo.height - bh) / 2),
+				ontop = true,
+				visible = true,
+				bg = "#000000cc",
+				border_width = 2,
+				border_color = theme.focus,
+				type = "dock",
+				shape = gears.shape.rounded_rect,
+			})
+
+			local n = #items
+			local cols = math.max(1, math.ceil(math.sqrt(n)))
+			local rows = math.ceil(n / cols)
+			local cell_w = math.floor((bw - PAD * 2 - (cols - 1) * GAP) / cols)
+			local cell_h = math.floor((bh - PAD * 2 - (rows - 1) * GAP) / rows)
+			local preview_h = cell_h - LABEL_H
+
+			local grid = wibox.widget({
+				layout = wibox.layout.grid,
+				forced_num_cols = cols,
+				spacing = GAP,
+			})
+
+			labels = {}
+			for i, item in ipairs(items) do
+				local cell = wibox.widget({
+					{
+						preview(item, s, cell_w, preview_h),
+						{
+							text = label(item),
+							font = "Maple Mono NF CN bold 14",
+							align = "center",
+							valign = "center",
+							ellipsize = "end",
+							forced_height = LABEL_H,
+							widget = wibox.widget.textbox,
+						},
+						spacing = 2,
+						layout = wibox.layout.fixed.vertical,
+					},
+					bg = palette.surface0.hex,
+					fg = palette.text.hex,
+					shape = gears.shape.rounded_rect,
+					widget = wibox.container.background,
+					forced_width = cell_w,
+					forced_height = cell_h,
+				})
+				labels[i] = cell
+
+				local function point()
+					if sel ~= i then
+						sel = i
+						render()
+					end
+				end
+				cell:connect_signal("mouse::enter", point)
+				cell:connect_signal("mouse::move", point)
+
+				cell:connect_signal("button::press", function(_, _, _, button)
+					if button == 1 then
+						sel = i
+						grabber:stop()
+					end
+				end)
+				grid:add(cell)
+			end
+			box:setup({ grid, margins = PAD, widget = wibox.container.margin })
+			render()
+		end,
+		stop_callback = function()
+			if not cancelled and items and items[sel] then
+				pick(items[sel])
+			end
+			hide()
+		end,
+	})
+	return grabber
+end
+
+
+-- Occupied tags, most recently used first. Call with the modifier list to
+-- bind, e.g. M.tags({ "Mod4" }).
+M.tags = function(mods)
+	return switcher(mods, function(s)
+		local list, seen = {}, {}
 		local function add(t)
 			if t and not seen[t] and #t:clients() > 0 then
 				seen[t] = true
-				tags[#tags + 1] = t
+				list[#list + 1] = t
 			end
 		end
 		for _, t in ipairs(mru[s] or {}) do
@@ -198,107 +342,62 @@ grabber = awful.keygrabber({
 		for _, t in ipairs(s.tags) do
 			add(t)
 		end
-
-		sel = 0
-		for i, t in ipairs(tags) do
-			if t == cur then
-				sel = i
+		local cur = 0
+		for i, t in ipairs(list) do
+			if t == s.selected_tag then
+				cur = i
 				break
 			end
 		end
-		cancelled = false
+		return list, cur
+	end, create_preview, function(t)
+		return t.name
+	end, function(t)
+		t:view_only()
+	end)
+end
 
-		if #tags == 0 then
-			return
+-- Windows on the current tag, most recently focused first.
+M.windows = function(mods)
+	return switcher(mods, function(s)
+		local t = s.selected_tag
+		local list, seen = {}, {}
+		if not t then
+			return list, 0
 		end
-
-		local geo = s.geometry
-		local bw = math.floor(geo.width * 0.5)
-		local bh = math.floor(geo.height * 0.5)
-
-		box = wibox({
-			screen = s,
-			width = bw,
-			height = bh,
-			x = geo.x + math.floor((geo.width - bw) / 2),
-			y = geo.y + math.floor((geo.height - bh) / 2),
-			ontop = true,
-			visible = true,
-			bg = "#000000cc",
-			border_width = 2,
-			border_color = theme.focus,
-			type = "dock",
-			shape = gears.shape.rounded_rect,
-		})
-
-		local n = #tags
-		local cols = math.max(1, math.ceil(math.sqrt(n)))
-		local rows = math.ceil(n / cols)
-		local cell_w = math.floor((bw - PAD * 2 - (cols - 1) * GAP) / cols)
-		local cell_h = math.floor((bh - PAD * 2 - (rows - 1) * GAP) / rows)
-		local preview_h = cell_h - LABEL_H
-
-		local grid = wibox.widget({
-			layout = wibox.layout.grid,
-			forced_num_cols = cols,
-			spacing = GAP,
-		})
-
-		labels = {}
-		for i, t in ipairs(tags) do
-			local cell = wibox.widget({
-				{
-					create_preview(t, s, cell_w, preview_h),
-					{
-						text = t.name,
-						font = "Maple Mono NF CN bold 14",
-						align = "center",
-						valign = "center",
-						widget = wibox.widget.textbox,
-					},
-					spacing = 2,
-					layout = wibox.layout.fixed.vertical,
-				},
-				bg = palette.surface0.hex,
-				fg = palette.text.hex,
-				shape = gears.shape.rounded_rect,
-				widget = wibox.container.background,
-				forced_width = cell_w,
-				forced_height = cell_h,
-			})
-			labels[i] = cell
-
-			local function point()
-				if sel ~= i then
-					sel = i
-					render()
-				end
+		local function add(c)
+			if c.valid and not seen[c] and c.first_tag == t then
+				seen[c] = true
+				list[#list + 1] = c
 			end
-			cell:connect_signal("mouse::enter", point)
-			cell:connect_signal("mouse::move", point)
-
-			cell:connect_signal("button::press", function(_, _, _, button)
-				if button == 1 then
-					sel = i
-					grabber:stop()
-				end
-			end)
-			grid:add(cell)
 		end
-		box:setup({ grid, margins = PAD, widget = wibox.container.margin })
-		render()
-	end,
-	stop_callback = function()
-		if not cancelled and tags and tags[sel] then
-			tags[sel]:view_only()
+		for _, c in ipairs(awful.client.focus.history.list) do
+			add(c)
 		end
-		hide()
-	end,
-	export_keybindings = true,
-})
-
-function M.start()
-	grabber:start()
+		for _, c in ipairs(t:clients()) do
+			add(c)
+		end
+		-- Fresh snapshots of what is on screen right now.
+		for _, c in ipairs(list) do
+			if c:isvisible() then
+				capture_client(c)
+			end
+		end
+		local cur = 0
+		for i, c in ipairs(list) do
+			if c == client.focus then
+				cur = i
+				break
+			end
+		end
+		return list, cur
+	end, function(c, _, pw, ph)
+		return create_window_preview(c, pw, ph)
+	end, function(c)
+		return c.name or c.class or "?"
+	end, function(c)
+		c:jump_to() -- also un-minimizes
+	end)
 end
 
 return M
