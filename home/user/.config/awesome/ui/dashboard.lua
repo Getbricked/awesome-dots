@@ -420,17 +420,6 @@ local function create_round_button(icon, color, cmd)
 	return button
 end
 
-local function confirm(msg, cmd)
-	awful.spawn.easy_async_with_shell(
-		"printf 'Yes\\nNo\\n' | rofi -dmenu -i -p '" .. msg .. "'",
-		function(stdout)
-			if stdout:match("^Yes") then
-				awful.spawn(cmd)
-			end
-		end
-	)
-end
-
 local function create_power_grid()
 	local grid_content = wibox.widget({
 		layout = wibox.layout.grid,
@@ -443,15 +432,9 @@ local function create_power_grid()
 		create_round_button("", palette.blue.hex, function()
 			lockscreen.show()
 		end),
-		create_round_button("", palette.red.hex, function()
-			confirm("Power off?", { "systemctl", "poweroff" })
-		end),
-		create_round_button("󰜉", palette.yellow.hex, function()
-			confirm("Reboot?", { "systemctl", "reboot" })
-		end),
-		create_round_button("󰍃", palette.green.hex, function()
-			confirm("Log out?", { "loginctl", "terminate-user", os.getenv("USER") })
-		end),
+		create_round_button("", palette.red.hex, { "systemctl", "poweroff" }),
+		create_round_button("󰜉", palette.yellow.hex, { "systemctl", "reboot" }),
+		create_round_button("󰍃", palette.green.hex, { "loginctl", "terminate-user", os.getenv("USER") }),
 	}
 
 	for _, btn in ipairs(btn_lists) do
