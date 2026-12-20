@@ -2,6 +2,7 @@ local awful = require("awful")
 local wibox = require("wibox")
 local theme = require("themes.theme")
 local palette = require("themes.mocha")
+local wifi = require("ui.wifi")
 
 local font = theme.font
 local network_icon = theme.glyph()
@@ -62,13 +63,19 @@ local function update_network()
 	)
 end
 
-network_pill:connect_signal("button::press", function()
-	awful.spawn("kitty -e nmtui", false)
+wifi.set_on_change(update_network)
+
+network_pill:connect_signal("button::press", function(_, _, _, button)
+	if button == 1 then
+		wifi.toggle()
+	elseif button == 3 then
+		awful.spawn("kitty -e nmtui", false)
+	end
 end)
 
 awful.spawn.with_line_callback("nmcli monitor", {
 	stdout = function(line)
-		if line:match(": connected$") or line:match(": disconnected$") then
+		if line:match(": connected$") or line:match(": disconnected$") or line:match(": unavailable$") then
 			update_network()
 		end
 	end,

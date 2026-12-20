@@ -3,7 +3,8 @@ return {
 	scroll = true, -- focus scroll
 	swap = true, -- column swaps / new-window slide
 	tag = false, -- tag switch slide
-	popup = true, -- dashboard / calendar / notification center
+	calendar = false, -- calendar dropdown slide
+	popup = true, -- dashboard / notification center
 
 	speed = 0.35, -- layout tween factor: lower = slower/smoother, higher = snappier
 	interval = 0.016, -- tick length in seconds (also the popup frame rate)

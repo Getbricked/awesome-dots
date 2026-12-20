@@ -84,10 +84,11 @@ function M.tween(obj, field, target, on_frame, group)
 	end
 end
 
--- Slide a wibox vertically (popups).
-function M.slide_y(w, to_y, done)
+-- Slide a wibox vertically (popups). `group` picks the config switch (default "popup").
+function M.slide_y(w, to_y, done, group)
 	w._anim_gen = (w._anim_gen or 0) + 1
-	if not config.popup then
+	local key = group or "popup"
+	if not config[key] then
 		w.y = to_y
 		if done then
 			done()

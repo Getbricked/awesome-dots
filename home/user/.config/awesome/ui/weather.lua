@@ -61,7 +61,7 @@ end
 
 -- Build a weather card. With fetch=true it does a single fetch (no timer),
 -- for screens that come and go (lockscreen).
-function weather.create_box(fetch)
+function weather.create_box(fetch, bg_alpha)
 	local cfg = settings.weather or {}
 
 	local icon_box, icon = text(40, palette.blue.hex, { text = icons.cloudy, valign = "center" })
@@ -154,7 +154,7 @@ function weather.create_box(fetch)
 			margins = 16,
 			widget = wibox.container.margin,
 		},
-		bg = palette.surface0.hex .. "99",
+		bg = palette.surface0.hex .. (bg_alpha or "99"),
 		shape = function(cr, w, h)
 			gears.shape.rounded_rect(cr, w, h, 10)
 		end,

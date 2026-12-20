@@ -10,6 +10,7 @@ local font = theme.font
 local powerdaemon = require("wibar.widget.powerdaemon")
 local battery = require("wibar.widget.battery")
 local volume_widget = require("wibar.widget.volume")
+local bluetooth_widget = require("wibar.widget.bluetooth")
 local network_widget = require("wibar.widget.network")
 local create_taglist = require("wibar.widget.tag")
 local create_layoutbox = require("wibar.widget.layout")
@@ -83,6 +84,7 @@ screen.connect_signal("request::desktop_decoration", function(s)
 						draw_empty = false,
 						widget = wibox.container.margin,
 					},
+					bluetooth_widget,
 					network_widget,
 					battery,
 					s.mylayoutbox,

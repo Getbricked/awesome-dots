@@ -8,6 +8,7 @@ local pam = require("liblua_pam")
 local wibox = require("wibox")
 local wallpaper = require("lib.wallpaper")
 local weather = require("ui.weather")
+local notes = require("lib.notes")
 local settings = require("config.settings")
 
 local lockscreen = {
@@ -67,6 +68,487 @@ local mocha_colors = {
 	mocha.lavender.hex,
 }
 
+local function create_media_box(compact)
+	local function constrain_width(child, width)
+		return wibox.widget({
+			child,
+			strategy = "exact",
+			width = width,
+			widget = wibox.container.constraint,
+		})
+	end
+
+	local heading = wibox.widget({
+		markup = '<span foreground="' .. mocha.text.hex .. '"><b>Now Playing</b></span>',
+		font = "Maple Mono NF CN 13",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+
+	local title_box = wibox.widget({
+		markup = '<span foreground="' .. mocha.subtext0.hex .. '">No song playing</span>',
+		font = "Maple Mono NF CN 12",
+		ellipsize = "end",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+
+	local artist_box = wibox.widget({
+		markup = " ",
+		font = "Maple Mono NF CN 11",
+		ellipsize = "end",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+
+	local play_icon = wibox.widget({
+		text = "󰐎",
+		font = "JetBrainsMono Nerd Font Mono 16",
+		halign = "center",
+		valign = "center",
+		widget = wibox.widget.textbox,
+	})
+
+	local function control_button(icon_widget, command)
+		local bg = mocha.surface1.hex .. "cc"
+		local hover = mocha.surface2.hex .. "cc"
+		local btn = wibox.widget({
+			{
+				icon_widget,
+				halign = "center",
+				valign = "center",
+				widget = wibox.container.place,
+			},
+			bg = bg,
+			shape = function(cr, w, h)
+				gears.shape.rounded_rect(cr, w, h, 8)
+			end,
+			forced_width = 36,
+			forced_height = 36,
+			widget = wibox.container.background,
+		})
+		btn:connect_signal("mouse::enter", function()
+			btn.bg = hover
+		end)
+		btn:connect_signal("mouse::leave", function()
+			btn.bg = bg
+		end)
+		btn:connect_signal("button::press", function(_, _, _, button)
+			if button == 1 then
+				awful.spawn(command)
+			end
+		end)
+		return btn
+	end
+
+	local prev_btn = control_button(
+		wibox.widget({
+			text = "󰒮",
+			font = "JetBrainsMono Nerd Font Mono 16",
+			halign = "center",
+			valign = "center",
+			widget = wibox.widget.textbox,
+		}),
+		{ "playerctl", "previous" }
+	)
+	local play_btn = control_button(play_icon, { "playerctl", "play-pause" })
+	local next_btn = control_button(
+		wibox.widget({
+			text = "󰒭",
+			font = "JetBrainsMono Nerd Font Mono 16",
+			halign = "center",
+			valign = "center",
+			widget = wibox.widget.textbox,
+		}),
+		{ "playerctl", "next" }
+	)
+
+	local content = wibox.widget({
+		heading,
+		title_box,
+		artist_box,
+		{
+			{
+				prev_btn,
+				play_btn,
+				next_btn,
+				spacing = 8,
+				layout = wibox.layout.fixed.horizontal,
+			},
+			halign = "center",
+			widget = wibox.container.place,
+		},
+		spacing = compact and 6 or 8,
+		layout = wibox.layout.fixed.vertical,
+	})
+
+	local pad_v = compact and 8 or 14
+	local media_box = wibox.widget({
+		{
+			{
+				constrain_width(content, 300),
+				halign = "center",
+				valign = "center",
+				widget = wibox.container.place,
+			},
+			left = 16,
+			right = 16,
+			top = pad_v,
+			bottom = pad_v,
+			widget = wibox.container.margin,
+		},
+		bg = mocha.surface0.hex .. "cc",
+		shape = function(cr, w, h)
+			gears.shape.rounded_rect(cr, w, h, 10)
+		end,
+		widget = wibox.container.background,
+	})
+
+	local function update_media()
+		awful.spawn.easy_async({
+			"playerctl",
+			"-a",
+			"metadata",
+			"--format",
+			"{{playerName}}\t{{status}}\t{{artist}}\t{{title}}",
+		}, function(stdout)
+			if not lockscreen.visible then
+				return
+			end
+			local chosen
+			for line in (stdout or ""):gmatch("[^\n]+") do
+				local player, status, artist, title = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)$")
+				if player and title and title ~= "" then
+					local entry = { status = status, artist = artist, title = title }
+					if status == "Playing" then
+						chosen = entry
+						break
+					end
+					if not chosen then
+						chosen = entry
+					end
+				end
+			end
+			if chosen then
+				title_box.markup = '<span foreground="'
+					.. mocha.text.hex
+					.. '">'
+					.. gears.string.xml_escape(chosen.title)
+					.. "</span>"
+				local artist = chosen.artist or ""
+				artist_box.markup = artist ~= ""
+						and ('<span foreground="'
+							.. mocha.subtext0.hex
+							.. '">'
+							.. gears.string.xml_escape(artist)
+							.. "</span>")
+					or " "
+				play_icon.text = chosen.status == "Playing" and "󰏤" or "󰐎"
+			else
+				title_box.markup = '<span foreground="' .. mocha.subtext0.hex .. '">No song playing</span>'
+				artist_box.markup = " "
+				play_icon.text = "󰐎"
+			end
+		end)
+	end
+
+	local media_timer = gears.timer({
+		timeout = 1,
+		autostart = true,
+		call_now = true,
+		single_shot = false,
+		callback = update_media,
+	})
+
+	return media_box, media_timer
+end
+
+local function create_lockscreen_calendar(s)
+	local function c_margin(child, l, r, t, b)
+		return wibox.widget({
+			child,
+			left = l or 0,
+			right = r or 0,
+			top = t or 0,
+			bottom = b or 0,
+			widget = wibox.container.margin,
+		})
+	end
+	local function c_vbox(children, spacing)
+		local l = wibox.layout.fixed.vertical()
+		l.spacing = spacing or 0
+		for _, c in ipairs(children) do
+			if c then
+				l:add(c)
+			end
+		end
+		return l
+	end
+	local function c_hbox(children, spacing)
+		local l = wibox.layout.fixed.horizontal()
+		l.spacing = spacing or 0
+		for _, c in ipairs(children) do
+			if c then
+				l:add(c)
+			end
+		end
+		return l
+	end
+	local function c_constrain(child, width)
+		return wibox.widget({
+			child,
+			strategy = "exact",
+			width = width,
+			widget = wibox.container.constraint,
+		})
+	end
+
+	local function truncate_chars(str, max_chars)
+		if max_chars <= 0 then
+			return ""
+		end
+		if utf8 and utf8.len and utf8.len(str) then
+			local len = utf8.len(str)
+			if not len or len <= max_chars then
+				return str
+			end
+			local cut = utf8.offset(str, max_chars + 1)
+			if cut then
+				return str:sub(1, cut - 1) .. "…"
+			end
+		end
+		if #str <= max_chars then
+			return str
+		end
+		return str:sub(1, max_chars) .. "…"
+	end
+
+	local function collapse(str)
+		str = tostring(str or "")
+		str = str:gsub("%s+", " ")
+		str = str:gsub("^%s+", "")
+		str = str:gsub("%s+$", "")
+		return str
+	end
+
+	local now = os.date("*t")
+	local year, month = now.year, now.month
+	local compact = (s.geometry and s.geometry.height or 1080) < 900
+	local box_w = math.min(380, math.max(280, math.floor((s.geometry.width or 1920) * 0.26)))
+	local inner_w = box_w - 32
+	local max_entries = compact and 3 or 5
+
+	local title = wibox.widget({
+		markup = '<span foreground="'
+			.. mocha.text.hex
+			.. '"><b>'
+			.. os.date("%B %Y", os.time({ year = year, month = month, day = 1, hour = 12 }))
+			.. "</b></span>",
+		font = "Maple Mono NF CN 13",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+	local subtitle = wibox.widget({
+		markup = "",
+		font = "Maple Mono NF CN 10",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+	local list = wibox.layout.fixed.vertical()
+	list.spacing = 8
+	list:add(wibox.widget({
+		markup = '<span foreground="' .. mocha.subtext0.hex .. '">Loading notes...</span>',
+		font = "Maple Mono NF CN 11",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	}))
+
+	-- Month grid: weekday header + dates; today filled blue, note days tinted.
+	local gap = 3
+	local cell_w = math.max(18, math.floor((inner_w - 6 * gap) / 7))
+	local cell_h = compact and 22 or 26
+	local head_cells = {}
+	for _, wd in ipairs({ "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }) do
+		head_cells[#head_cells + 1] = c_constrain(
+			wibox.widget({
+				markup = '<span foreground="' .. mocha.overlay1.hex .. '">' .. wd .. "</span>",
+				font = "Maple Mono NF CN 9",
+				halign = "center",
+				widget = wibox.widget.textbox,
+			}),
+			cell_w
+		)
+	end
+	local offset = (os.date("*t", os.time({ year = year, month = month, day = 1, hour = 12 })).wday + 5) % 7
+	local days_in_month = os.date("*t", os.time({ year = year, month = month + 1, day = 0, hour = 12 })).day
+	local day_cells = {}
+	local grid_rows = {}
+	for r = 0, math.ceil((offset + days_in_month) / 7) - 1 do
+		local row_cells = {}
+		for c = 0, 6 do
+			local d = r * 7 + c + 1 - offset
+			local cell
+			if d >= 1 and d <= days_in_month then
+				local is_today = d == now.day
+				local num = wibox.widget({
+					markup = '<span foreground="'
+						.. (is_today and mocha.base.hex or mocha.text.hex)
+						.. '">'
+						.. d
+						.. "</span>",
+					font = "Maple Mono NF CN 10",
+					halign = "center",
+					valign = "center",
+					widget = wibox.widget.textbox,
+				})
+				cell = wibox.widget({
+					num,
+					bg = is_today and mocha.blue.hex or (mocha.surface0.hex .. "cc"),
+					shape = function(cr, w, h)
+						gears.shape.rounded_rect(cr, w, h, 6)
+					end,
+					widget = wibox.container.background,
+				})
+				day_cells[d] = { cell = cell, num = num, is_today = is_today }
+			else
+				cell = wibox.widget({ widget = wibox.container.background })
+			end
+			cell.forced_width = cell_w
+			cell.forced_height = cell_h
+			row_cells[#row_cells + 1] = cell
+		end
+		grid_rows[#grid_rows + 1] = c_hbox(row_cells, gap)
+	end
+	local grid = c_vbox({ c_hbox(head_cells, gap), c_vbox(grid_rows, gap) }, 4)
+
+	local content = c_vbox({ title, grid, subtitle, list }, 8)
+	local calendar_box = wibox.widget({
+		c_margin(content, 16, 16, 14, 14),
+		bg = mocha.surface0.hex .. "cc",
+		shape = function(cr, w, h)
+			gears.shape.rounded_rect(cr, w, h, 10)
+		end,
+		forced_width = box_w,
+		widget = wibox.container.background,
+	})
+
+	notes.load_all(function(_, map)
+		if not lockscreen.visible then
+			return
+		end
+		map = map or {}
+		local month_prefix = string.format("%04d-%02d", year, month)
+		local entries = {}
+		for key, nlist in pairs(map) do
+			if key:sub(1, 7) == month_prefix then
+				local y, m, d = notes.parse_date_key(key)
+				if y then
+					for _, note in ipairs(nlist) do
+						entries[#entries + 1] = { key = key, y = y, m = m, d = d, note = note }
+					end
+				end
+			end
+		end
+		table.sort(entries, function(a, b)
+			if a.key ~= b.key then
+				return a.key < b.key
+			end
+			if a.note.mtime ~= b.note.mtime then
+				return a.note.mtime < b.note.mtime
+			end
+			return a.note.id < b.note.id
+		end)
+
+		for _, e in ipairs(entries) do
+			local info = day_cells[e.d]
+			if info and not info.is_today then
+				info.cell.bg = mocha.blue.hex .. "40"
+				info.num.markup = '<span foreground="' .. mocha.blue.hex .. '"><b>' .. e.d .. "</b></span>"
+			end
+		end
+
+		list:reset()
+		if #entries == 0 then
+			subtitle.markup = '<span foreground="' .. mocha.overlay1.hex .. '">0 notes</span>'
+			list:add(c_margin(
+				wibox.widget({
+					markup = '<span foreground="' .. mocha.subtext0.hex .. '">No notes this month</span>',
+					font = "Maple Mono NF CN 11",
+					halign = "center",
+					widget = wibox.widget.textbox,
+				}),
+				0,
+				0,
+				6,
+				6
+			))
+			return
+		end
+
+		local count_label = tostring(#entries) .. " note" .. (#entries == 1 and "" or "s") .. " this month"
+		subtitle.markup = '<span foreground="' .. mocha.overlay1.hex .. '">' .. count_label .. "</span>"
+		local max_chars = math.max(20, math.floor((inner_w - 20) / 6))
+		for i = 1, math.min(#entries, max_entries) do
+			local e = entries[i]
+			local note = e.note
+			local date_label = os.date("%a %d/%m", os.time({ year = e.y, month = e.m, day = e.d, hour = 12 }))
+			local parts = {
+				wibox.widget({
+					markup = '<span foreground="' .. mocha.blue.hex .. '">' .. date_label .. "</span>",
+					font = "Maple Mono NF CN 9",
+					halign = "left",
+					widget = wibox.widget.textbox,
+				}),
+				wibox.widget({
+					markup = '<span foreground="'
+						.. mocha.text.hex
+						.. '"><b>'
+						.. gears.string.xml_escape(truncate_chars(note.title or "", max_chars))
+						.. "</b></span>",
+					font = "Maple Mono NF CN 11",
+					wrap = "word_char",
+					widget = wibox.widget.textbox,
+				}),
+			}
+			local detail = collapse(note.body or "")
+			if detail ~= "" then
+				parts[#parts + 1] = wibox.widget({
+					markup = '<span foreground="'
+						.. mocha.subtext0.hex
+						.. '">'
+						.. gears.string.xml_escape(truncate_chars(detail, max_chars * 2))
+						.. "</span>",
+					font = "Maple Mono NF CN 10",
+					wrap = "word_char",
+					widget = wibox.widget.textbox,
+				})
+			end
+			list:add(wibox.widget({
+				c_margin(c_vbox(parts, 3), 10, 10, 8, 8),
+				bg = mocha.surface1.hex .. "66",
+				shape = function(cr, w, h)
+					gears.shape.rounded_rect(cr, w, h, 8)
+				end,
+				widget = wibox.container.background,
+			}))
+		end
+		if #entries > max_entries then
+			list:add(wibox.widget({
+				markup = '<span foreground="'
+					.. mocha.overlay1.hex
+					.. '">+'
+					.. tostring(#entries - max_entries)
+					.. " more notes</span>",
+				font = "Maple Mono NF CN 9",
+				halign = "center",
+				widget = wibox.widget.textbox,
+			}))
+		end
+	end)
+
+	return calendar_box
+end
+
 local function create_lockscreen_ui(s)
 	-- Main container with wallpaper
 	local lock_container = wibox({
@@ -115,7 +597,7 @@ local function create_lockscreen_ui(s)
 		widget = wibox.widget.textbox,
 	})
 
-	local indicator_color = mocha.surface1.hex
+	local indicator_color = mocha.surface0.hex .. "cc"
 	local indicator_widget = wibox.widget({
 		{
 			{
@@ -165,66 +647,77 @@ local function create_lockscreen_ui(s)
 			status_message,
 			layout = wibox.layout.fixed.vertical,
 		},
-		bg = mocha.base.hex .. "cc",
+		bg = mocha.surface0.hex .. "cc",
 		shape = function(cr, w, h)
 			gears.shape.rounded_rect(cr, w, h, 20)
 		end,
 		widget = wibox.container.background,
 	})
 
-	-- Weather forecast card above the lock block; centering the pair moves
-	-- the lock block down the screen.
+	local compact = (s.geometry and s.geometry.height or 1080) < 900
+	local media_box, media_timer = create_media_box(compact)
+	local vmargin = compact and 20 or 50
+	local calendar_box = nil
+	if (s.geometry.width or 0) >= 1000 then
+		calendar_box = create_lockscreen_calendar(s)
+	end
+
+	-- Weather, lock block and media player; the outer place keeps the whole
+	-- column centered and fixed.vertical keeps all three boxes aligned.
 	local column = wibox.widget({
-		weather.create_box(true),
+		weather.create_box(true, "cc"),
 		ui_container,
-		spacing = 16,
+		media_box,
+		spacing = compact and 10 or 16,
 		layout = wibox.layout.fixed.vertical,
 	})
 
+	local stack = wibox.layout.stack()
 	if wallpaper_widget then
-		lock_container:setup({
-			{
-				wallpaper_widget,
+		stack:add(wibox.widget({
+			wallpaper_widget,
+			valign = "center",
+			halign = "center",
+			widget = wibox.container.place,
+		}))
+	end
+	-- expand="outside": the column keeps its width and stays centered; the left
+	-- slot gets the remaining half, and centering the calendar in it makes the
+	-- gap edge->calendar equal to calendar->column at any screen/box size.
+	local left_slot = calendar_box
+			and wibox.widget({
+				calendar_box,
 				valign = "center",
 				halign = "center",
 				widget = wibox.container.place,
-			},
-			{
-				{
-					column,
-					left = 50,
-					right = 50,
-					top = 50,
-					bottom = 50,
-					widget = wibox.container.margin,
-				},
-				valign = "center",
-				halign = "center",
-				widget = wibox.container.place,
-			},
-			layout = wibox.layout.stack,
-		})
+			})
+		or nil
+	local middle_slot = wibox.widget({
+		{
+			column,
+			top = vmargin,
+			bottom = vmargin,
+			widget = wibox.container.margin,
+		},
+		valign = "center",
+		halign = "center",
+		widget = wibox.container.place,
+	})
+	local row = wibox.layout.align.horizontal(left_slot, middle_slot, nil)
+	row.expand = "outside"
+	stack:add(row)
+
+	if wallpaper_widget then
+		lock_container:set_widget(stack)
 	else
-		lock_container:setup({
-			{
-				{
-					column,
-					left = 50,
-					right = 50,
-					top = 50,
-					bottom = 50,
-					widget = wibox.container.margin,
-				},
-				valign = "center",
-				halign = "center",
-				widget = wibox.container.place,
-			},
+		lock_container:set_widget(wibox.widget({
+			stack,
 			widget = wibox.container.background,
 			bg = mocha.base.hex,
-		})
+		}))
 	end
 
-	return lock_container, indicator_widget, status_message
+	return lock_container, indicator_widget, status_message, media_timer
 end
 
 local function authenticate(password)
@@ -289,13 +782,14 @@ function lockscreen.show()
 
 	---@diagnostic disable-next-line: undefined-global
 	for s in screen do
-		local lock_ui, indicator_widget, status_widget = create_lockscreen_ui(s)
+		local lock_ui, indicator_widget, status_widget, media_timer = create_lockscreen_ui(s)
 		lock_ui.visible = true
 
 		table.insert(lockscreen.screens, {
 			ui = lock_ui,
 			indicator_widget = indicator_widget,
 			status_widget = status_widget,
+			media_timer = media_timer,
 		})
 
 		if s == current_screen then
@@ -449,6 +943,10 @@ function lockscreen.hide()
 	if lockscreen.screens then
 		for _, screen_lock in ipairs(lockscreen.screens) do
 			pcall(function()
+				if screen_lock.media_timer then
+					screen_lock.media_timer:stop()
+					screen_lock.media_timer = nil
+				end
 				if screen_lock.ui then
 					screen_lock.ui.visible = false
 					screen_lock.ui:destroy()
