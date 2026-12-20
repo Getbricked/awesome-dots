@@ -4,6 +4,7 @@ local gears = require("gears")
 local theme = require("themes.theme")
 local palette = require("themes.mocha")
 local popup = require("lib.popup")
+local passthrough = require("lib.key_passthrough")
 local animation = require("lib.animation")
 local anim_cfg = require("config.animation")
 local notes = require("lib.notes")
@@ -1698,7 +1699,12 @@ local function start_keygrabber()
 	keygrabber = awful.keygrabber({
 		autostart = false,
 		keypressed_callback = function(_, modifiers, key)
-			handle_key(modifiers or {}, key)
+			if passthrough.forward(modifiers, key, stop_keygrabber, start_keygrabber, function()
+				return visible
+			end) then
+				return
+			end
+			handle_key(passthrough.modset(modifiers), key)
 		end,
 	})
 	keygrabber:start()

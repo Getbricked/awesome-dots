@@ -6,15 +6,12 @@ Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhkt
 
 ![awesome](https://getbricked.github.io/awesome.png)
 
-## Notification Center
+## Features
 
-`Mod + p` (or right-click the date/time in the top bar) opens a panel at the top middle (1/4 monitor width, 75% height, drop-down animation) that keeps every notification for the session, not just the popups that already expired.
-
-- Scrollable list (mouse wheel); thin scrollbar on the right edge.
-- Click a notification to jump to the app that sent it and remove it from the list (KDE Connect notifications are only removed).
-- `✕` button on each row removes that notification.
-- Clear-all and Do-Not-Disturb buttons in the header (DND mirrors the dashboard toggle).
-- History resets when AwesomeWM restarts.
+- **Wi-Fi panel** — left-click the Wi-Fi icon for a native Mocha panel (network list, filter, connect, password prompt, saved profiles, info, radio toggle); right-click keeps `nmtui`.
+- **Bluetooth panel** — left-click the Bluetooth icon for a matching panel (live scan, pair/connect/disconnect/forget, details, paired list); right-click opens Blueman. Includes `scripts/bluetooth-repair.sh` and a "Repair & Connect" fallback for stale pairing/key issues.
+- **Calendar rewrite** — large Google-Calendar-style panel (month grid, mini month, upcoming, day panel, agenda) with multiple local notes per day, multiline editor with cursor, explicit save/cancel/delete and dirty guards. Notes live in hidden `~/.notes` (old `~/notes` files auto-migrated). Dropdown animation is controlled by `calendar` in `config/animation.lua`.
+- **Lockscreen** — weather, lock and Now Playing boxes centered; read-only calendar box on the left with month grid and note details; uniform Mocha `surface0` 80% opacity.
 
 ## Keybinds
 
@@ -29,8 +26,9 @@ Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhkt
 | `Mod + b` | Browser (default browser) |
 | `Mod + v` | Volume control (pavucontrol) |
 | `Mod + a` | Dashboard |
-| `Mod` + `c` | Calendar |
-| `Mod` + `w` | Wallpaper menu |
+| `Mod + c` | Calendar |
+| `Mod + w` | Wallpaper menu |
+| `Mod + p` | Notification center |
 
 ### Window Management
 
