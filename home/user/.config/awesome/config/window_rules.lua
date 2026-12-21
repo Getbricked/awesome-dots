@@ -69,8 +69,8 @@ local chat = {
 	"Element",
 }
 window_rule(chat, { opacity = { 0.94 } })
-window_rule({ "[Dd]iscord" }, { tag = 2})
-window_rule({ "[Zz]alo" }, { tag = 4, opacity = { 0.9 } })
+window_rule({ "[Dd]iscord" }, { tag = 2 })
+window_rule({ "[Zz]alo" }, { tag = 4, opacity = { 1.0, 0.9 } })
 
 local file_managers = {
 	"[Tt]hunar",
@@ -112,10 +112,7 @@ window_rule(utils, { opacity = { 0.85 }, floating = true })
 window_rule({ "kitty" }, { opacity = { 0.9 } })
 window_rule({ "[Aa]udacious" }, { opacity = { 0.95 }, floating = true })
 window_rule({ "[Nn]otion" }, { opacity = { 0.95 } })
-window_rule(
-	{ "meiro" },
-	{ opacity = { 0.8 }, screen = "HDMI-0", tag = 3 }
-)
+window_rule({ "meiro" }, { opacity = { 0.8 }, screen = "HDMI-0", tag = 3 })
 
 -- Default AwesomeWM floating elements
 local default_floats = {
