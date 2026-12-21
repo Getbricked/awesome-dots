@@ -20,6 +20,7 @@ local notification_center = require("ui.notification_center")
 local keybinds_help = require("ui.keybinds_help")
 local wallpaper = require("lib.wallpaper")
 local calendar = require("ui.calendar")
+local daily_notes = require("ui.daily_notes")
 local nightmode = require("lib.nightmode")
 local notifications = require("lib.notifications")
 local media = require("lib.media")
@@ -84,6 +85,9 @@ keyboard.append_global_keybindings({
 		calendar.toggle()
 	end),
 	key({ super }, "n", function()
+		daily_notes.toggle()
+	end),
+	key({ super, shift }, "n", function()
 		nightmode.select()
 	end),
 

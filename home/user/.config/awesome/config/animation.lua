@@ -4,6 +4,7 @@ return {
 	swap = true, -- column swaps / new-window slide
 	tag = false, -- tag switch slide
 	calendar = false, -- calendar dropdown slide
+	daily_notes = false, -- daily notes dropdown slide
 	popup = true, -- dashboard / notification center
 
 	speed = 0.35, -- layout tween factor: lower = slower/smoother, higher = snappier

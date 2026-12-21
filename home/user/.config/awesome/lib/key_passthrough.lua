@@ -74,7 +74,6 @@ function M.forward(mods, key, pause, resume, is_open)
 					return
 				end
 				local busy = awful.keygrabber.current_instance ~= nil
-					or keygrabber.isrunning()
 					or mousegrabber.isrunning()
 				if not busy then
 					t:stop()

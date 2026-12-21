@@ -19,7 +19,7 @@ M.notification = {
 	timeout = 7, -- seconds
 }
 
--- Super + n menu: { label, temperature in K }; no temperature = off.
+-- Super + Shift + n menu: { label, temperature in K }; no temperature = off.
 -- No digits in labels: the live preview reads the temperature from the row.
 M.nightmode = {
 	{ "Off" },
@@ -47,6 +47,13 @@ M.weather = {
 
 -- Date shown on the lock screen (Lua os.date format)
 M.date_format = "%Y年%m月%d日"
+
+-- Daily Notes UI (Super + n): one markdown file per day in dir
+M.daily_notes = {
+	dir = os.getenv("HOME") .. "/.notes-daily",
+	days_back = 30,
+	days_ahead = 30,
+}
 
 M.touchpad = {
 	name = "pointer:SYNA329D:00 06CB:CE14 Touchpad",

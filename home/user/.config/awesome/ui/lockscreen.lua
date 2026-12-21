@@ -9,6 +9,7 @@ local wibox = require("wibox")
 local wallpaper = require("lib.wallpaper")
 local weather = require("ui.weather")
 local notes = require("lib.notes")
+local daily_notes = require("lib.daily_notes")
 local settings = require("config.settings")
 
 local lockscreen = {
@@ -549,6 +550,179 @@ local function create_lockscreen_calendar(s)
 	return calendar_box
 end
 
+local function create_lockscreen_tasks(s)
+	local function t_margin(child, l, r, t, b)
+		return wibox.widget({
+			child,
+			left = l or 0,
+			right = r or 0,
+			top = t or 0,
+			bottom = b or 0,
+			widget = wibox.container.margin,
+		})
+	end
+	local function t_vbox(children, spacing)
+		local l = wibox.layout.fixed.vertical()
+		l.spacing = spacing or 0
+		for _, c in ipairs(children) do
+			if c then
+				l:add(c)
+			end
+		end
+		return l
+	end
+	local function t_hbox(children, spacing)
+		local l = wibox.layout.fixed.horizontal()
+		l.spacing = spacing or 0
+		for _, c in ipairs(children) do
+			if c then
+				l:add(c)
+			end
+		end
+		return l
+	end
+	local function truncate_chars(str, max_chars)
+		if max_chars <= 0 then
+			return ""
+		end
+		if utf8 and utf8.len and utf8.len(str) then
+			local len = utf8.len(str)
+			if not len or len <= max_chars then
+				return str
+			end
+			local cut = utf8.offset(str, max_chars + 1)
+			if cut then
+				return str:sub(1, cut - 1) .. "…"
+			end
+		end
+		if #str <= max_chars then
+			return str
+		end
+		return str:sub(1, max_chars) .. "…"
+	end
+
+	local compact = (s.geometry and s.geometry.height or 1080) < 900
+	local box_w = math.min(380, math.max(280, math.floor((s.geometry.width or 1920) * 0.26)))
+	local inner_w = box_w - 32
+	local max_entries = compact and 3 or 5
+	local key = daily_notes.today_key()
+	local y, m, d = daily_notes.parse_date_key(key)
+	local date_label = y and os.date("%a %d/%m", os.time({ year = y, month = m, day = d, hour = 12 })) or ""
+	local tasks = daily_notes.load(key)
+	local done_count = 0
+	for _, t in ipairs(tasks) do
+		if t.done then
+			done_count = done_count + 1
+		end
+	end
+
+	local title = wibox.widget({
+		markup = '<span foreground="'
+			.. mocha.text.hex
+			.. '"><b>Tasks · '
+			.. date_label
+			.. "</b></span>",
+		font = "Maple Mono NF CN 13",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+	local subtitle = wibox.widget({
+		markup = '<span foreground="' .. mocha.overlay1.hex .. '">'
+			.. done_count
+			.. "/"
+			.. #tasks
+			.. " done</span>",
+		font = "Maple Mono NF CN 10",
+		halign = "center",
+		widget = wibox.widget.textbox,
+	})
+	local list = wibox.layout.fixed.vertical()
+	list.spacing = 8
+	if #tasks == 0 then
+		list:add(t_margin(
+			wibox.widget({
+				markup = '<span foreground="' .. mocha.subtext0.hex .. '">No tasks today</span>',
+				font = "Maple Mono NF CN 11",
+				halign = "center",
+				widget = wibox.widget.textbox,
+			}),
+			0,
+			0,
+			6,
+			6
+		))
+	else
+		local max_chars = math.max(14, math.floor((inner_w - 64) / 6))
+		for i = 1, math.min(#tasks, max_entries) do
+			local t = tasks[i]
+			local time_color = t.done and mocha.overlay1.hex or mocha.blue.hex
+			local text_color = t.done and mocha.overlay1.hex or mocha.text.hex
+			local time_str = t.time ~= "" and t.time or "--:--"
+			local time = wibox.widget({
+				{
+					markup = '<span foreground="' .. time_color .. '"><b>' .. time_str .. "</b></span>",
+					font = "Maple Mono NF CN 10",
+					halign = "left",
+					widget = wibox.widget.textbox,
+				},
+				strategy = "exact",
+				width = 42,
+				widget = wibox.container.constraint,
+			})
+			local check = wibox.widget({
+				markup = '<span foreground="'
+					.. (t.done and mocha.green.hex or mocha.blue.hex)
+					.. '">'
+					.. (t.done and "☑" or "☐")
+					.. "</span>",
+				font = "Maple Mono NF CN 11",
+				widget = wibox.widget.textbox,
+			})
+			local text = wibox.widget({
+				markup = '<span foreground="'
+					.. text_color
+					.. '">'
+					.. gears.string.xml_escape(truncate_chars(t.text, max_chars))
+					.. "</span>",
+				font = "Maple Mono NF CN 11",
+				wrap = "word_char",
+				widget = wibox.widget.textbox,
+			})
+			list:add(wibox.widget({
+				t_margin(t_hbox({ time, check, text }, 6), 10, 10, 8, 8),
+				bg = mocha.surface1.hex .. "66",
+				shape = function(cr, w, h)
+					gears.shape.rounded_rect(cr, w, h, 8)
+				end,
+				widget = wibox.container.background,
+			}))
+		end
+		if #tasks > max_entries then
+			list:add(wibox.widget({
+				markup = '<span foreground="'
+					.. mocha.overlay1.hex
+					.. '">+'
+					.. tostring(#tasks - max_entries)
+					.. " more tasks</span>",
+				font = "Maple Mono NF CN 9",
+				halign = "center",
+				widget = wibox.widget.textbox,
+			}))
+		end
+	end
+
+	local content = t_vbox({ title, subtitle, list }, 8)
+	return wibox.widget({
+		t_margin(content, 16, 16, 14, 14),
+		bg = mocha.surface0.hex .. "cc",
+		shape = function(cr, w, h)
+			gears.shape.rounded_rect(cr, w, h, 10)
+		end,
+		forced_width = box_w,
+		widget = wibox.container.background,
+	})
+end
+
 local function create_lockscreen_ui(s)
 	-- Main container with wallpaper
 	local lock_container = wibox({
@@ -658,8 +832,10 @@ local function create_lockscreen_ui(s)
 	local media_box, media_timer = create_media_box(compact)
 	local vmargin = compact and 20 or 50
 	local calendar_box = nil
+	local tasks_box = nil
 	if (s.geometry.width or 0) >= 1000 then
 		calendar_box = create_lockscreen_calendar(s)
+		tasks_box = create_lockscreen_tasks(s)
 	end
 
 	-- Weather, lock block and media player; the outer place keeps the whole
@@ -703,7 +879,15 @@ local function create_lockscreen_ui(s)
 		halign = "center",
 		widget = wibox.container.place,
 	})
-	local row = wibox.layout.align.horizontal(left_slot, middle_slot, nil)
+	local right_slot = tasks_box
+			and wibox.widget({
+				tasks_box,
+				valign = "center",
+				halign = "center",
+				widget = wibox.container.place,
+			})
+		or nil
+	local row = wibox.layout.align.horizontal(left_slot, middle_slot, right_slot)
 	row.expand = "outside"
 	stack:add(row)
 
