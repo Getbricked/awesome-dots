@@ -448,16 +448,11 @@ local function create_lockscreen_calendar(s)
 			return
 		end
 		map = map or {}
-		local month_prefix = string.format("%04d-%02d", year, month)
 		local entries = {}
-		for key, nlist in pairs(map) do
-			if key:sub(1, 7) == month_prefix then
-				local y, m, d = notes.parse_date_key(key)
-				if y then
-					for _, note in ipairs(nlist) do
-						entries[#entries + 1] = { key = key, y = y, m = m, d = d, note = note }
-					end
-				end
+		for day = 1, days_in_month do
+			local key = notes.date_key(year, month, day)
+			for _, note in ipairs(notes.for_date(map, key)) do
+				entries[#entries + 1] = { key = key, y = year, m = month, d = day, note = note }
 			end
 		end
 		table.sort(entries, function(a, b)

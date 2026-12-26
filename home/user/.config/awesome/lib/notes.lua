@@ -75,6 +75,19 @@ local function ensure_dir(dir, cb)
 	end)
 end
 
+local function marker_path(path)
+	return path .. ".yearly"
+end
+
+local function is_yearly(path)
+	local f = io.open(marker_path(path), "r")
+	if f then
+		f:close()
+		return true
+	end
+	return false
+end
+
 local function make_note(id, date_key, path, content, mtime)
 	local clean = trim(content)
 	local first, rest = clean:match("^([^\n]*)\n?(.*)$")
@@ -90,6 +103,7 @@ local function make_note(id, date_key, path, content, mtime)
 		title = title ~= "" and title or "(empty note)",
 		body = rest or "",
 		mtime = mtime or 0,
+		repeat_yearly = is_yearly(path),
 	}
 end
 
@@ -297,7 +311,78 @@ function M.load_all(cb)
 	end)
 end
 
-function M.save(date_key, id, content, cb)
+local function sort_notes(list)
+	table.sort(list, function(a, b)
+		if a.mtime ~= b.mtime then
+			return a.mtime < b.mtime
+		end
+		return tostring(a.id) < tostring(b.id)
+	end)
+	return list
+end
+
+-- Notes for a date: direct notes plus yearly notes on the same month/day
+-- from earlier years (or the same year).
+function M.for_date(map, key)
+	local ty, tm, td = M.parse_date_key(key)
+	local direct = (map and map[key]) or {}
+	if not ty then
+		return direct
+	end
+	local out = {}
+	local seen = {}
+	local function add(n)
+		if not seen[n] then
+			seen[n] = true
+			out[#out + 1] = n
+		end
+	end
+	for _, n in ipairs(direct) do
+		add(n)
+	end
+	for other, list in pairs(map or {}) do
+		if other ~= key then
+			local oy, om, od = M.parse_date_key(other)
+			if oy and oy <= ty and om == tm and od == td then
+				for _, n in ipairs(list) do
+					if n.repeat_yearly then
+						add(n)
+					end
+				end
+			end
+		end
+	end
+	return sort_notes(out)
+end
+
+-- Next occurrence date key (>= today) of a yearly note.
+function M.yearly_occurrence_key(date_key, ty, tm, td)
+	local oy, om, od = M.parse_date_key(date_key)
+	if not oy then
+		return nil
+	end
+	local y = ty
+	if om < tm or (om == tm and od < td) then
+		y = y + 1
+	end
+	if y < oy then
+		y = oy
+	end
+	for _ = 0, 4 do
+		local t = os.date("*t", os.time({ year = y, month = om, day = od, hour = 12 }))
+		if t.month == om and t.day == od then
+			return M.date_key(y, om, od)
+		end
+		y = y + 1
+	end
+	return nil
+end
+
+function M.save(date_key, id, content, repeat_yearly, cb)
+	if type(repeat_yearly) == "function" then
+		cb = repeat_yearly
+		repeat_yearly = false
+	end
 	local clean = trim(content)
 	if clean == "" then
 		cb(false, "Note cannot be empty")
@@ -323,12 +408,18 @@ function M.save(date_key, id, content, cb)
 			cb(false, "Could not save note: " .. tostring(rerr))
 			return
 		end
+		if repeat_yearly then
+			write_file(marker_path(target), "yearly\n")
+		else
+			os.remove(marker_path(target))
+		end
 		cb(true, new_id)
 	end)
 end
 
 function M.delete(date_key, id, cb)
 	local path = note_path(date_key, id)
+	os.remove(marker_path(path))
 	local ok, err = os.remove(path)
 	if ok then
 		cb(true)

@@ -424,7 +424,7 @@ local function month_cells(y, m)
 end
 
 local function notes_for(key)
-	return state.notes[key] or {}
+	return notes.for_date(state.notes, key)
 end
 
 local function preview_of(note)
@@ -486,23 +486,36 @@ end
 local function build_agenda_groups()
 	local ty, tm, td = today_parts()
 	local today_key = notes.date_key(ty, tm, td)
-	local keys = {}
+	local keyset = {}
 	for key, list in pairs(state.notes) do
 		if #list > 0 and key >= today_key then
-			keys[#keys + 1] = key
+			keyset[key] = true
 		end
+		for _, n in ipairs(list) do
+			if n.repeat_yearly then
+				local okey = notes.yearly_occurrence_key(key, ty, tm, td)
+				if okey and okey >= today_key then
+					keyset[okey] = true
+				end
+			end
+		end
+	end
+	local keys = {}
+	for key in pairs(keyset) do
+		keys[#keys + 1] = key
 	end
 	table.sort(keys)
 	local groups = {}
 	for _, key in ipairs(keys) do
 		local y, m, d = notes.parse_date_key(key)
-		if y then
+		local list = notes_for(key)
+		if y and #list > 0 then
 			groups[#groups + 1] = {
 				key = key,
 				y = y,
 				m = m,
 				d = d,
-				notes = state.notes[key],
+				notes = list,
 			}
 		end
 	end
@@ -1123,10 +1136,20 @@ local function render_editor_modal()
 	local field = textbox(field_markup, FONT, { wrap = "word_char" })
 	local field_card = card(margin(field, 12, 12, 10, 10), C.surface1 .. ALPHA, 8, 0)
 
+	local repeat_btn = pill_button("Repeat yearly: " .. (ed.repeat_yearly and "On" or "Off"), {
+		fg = ed.repeat_yearly and C.green or C.subtext,
+		bg = ed.repeat_yearly and (C.green .. "26") or (C.surface1 .. ALPHA),
+		hover = ed.repeat_yearly and (C.green .. "40") or (C.surface2 .. ALPHA),
+		font = FONT_SUB,
+	}, function()
+		ed.repeat_yearly = not ed.repeat_yearly
+		render()
+	end)
 	local content = {
 		title,
 		date_label,
 		field_card,
+		hbox({ repeat_btn, plain("Shows on this date every year", C.overlay, FONT_SMALL) }, 8),
 	}
 	if ed.error then
 		content[#content + 1] = render_message_banner({ text = ed.error, color = C.red })
@@ -1211,6 +1234,12 @@ local function render_footer()
 		items[#items + 1] = hint_chip("Enter", "Newline", nil)
 		items[#items + 1] = hint_chip("Ctrl+Enter", "Save", function()
 			save_editor()
+		end)
+		items[#items + 1] = hint_chip("Ctrl+R", "Yearly", function()
+			if state.editor then
+				state.editor.repeat_yearly = not state.editor.repeat_yearly
+				render()
+			end
 		end)
 		items[#items + 1] = hint_chip("Esc", "Cancel", function()
 			cancel_editor()
@@ -1319,6 +1348,8 @@ open_editor_new = function(y, m, d)
 		id = nil,
 		content = "",
 		original = "",
+		repeat_yearly = false,
+		original_repeat = false,
 		error = nil,
 	}
 	state.confirm = nil
@@ -1341,6 +1372,8 @@ open_editor_note = function(note, date_key)
 		id = note.id,
 		content = note.content or "",
 		original = note.content or "",
+		repeat_yearly = note.repeat_yearly == true,
+		original_repeat = note.repeat_yearly == true,
 		error = nil,
 	}
 	state.confirm = nil
@@ -1360,7 +1393,7 @@ save_editor = function()
 		return
 	end
 	local dg = state.data_gen
-	notes.save(ed.date_key, ed.id, ed.content, function(ok, result)
+	notes.save(ed.date_key, ed.id, ed.content, ed.repeat_yearly == true, function(ok, result)
 		if dg ~= state.data_gen then
 			return
 		end
@@ -1384,7 +1417,7 @@ cancel_editor = function()
 		render()
 		return
 	end
-	if ed.content ~= ed.original then
+	if ed.content ~= ed.original or ed.repeat_yearly ~= ed.original_repeat then
 		open_confirm("discard", nil, nil, "Discard changes?", "Your edits will be lost.", "Discard", "editor")
 	else
 		close_editor()
@@ -1553,6 +1586,9 @@ handle_key = function(modifiers, key)
 		end
 		if ctrl and (key == "Return" or key == "KP_Enter" or key == "s") then
 			save_editor()
+		elseif ctrl and key == "r" then
+			ed.repeat_yearly = not ed.repeat_yearly
+			render()
 		elseif key == "Escape" then
 			cancel_editor()
 		elseif key == "BackSpace" then
