@@ -36,10 +36,27 @@ local ignored_titles = {
 	["Now Playing"] = true,
 	Layout = true,
 	["Wallpaper Changed"] = true,
+	Security = true,
 }
 
+local function is_ignored(n)
+	local title = (n.title or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if ignored_titles[title] then
+		return true
+	end
+	local app = (n.app_name or ""):lower()
+	local is_kde = app:find("kde connect", 1, true) or app:find("kdeconnect", 1, true)
+	if is_kde then
+		local hay = (title .. " " .. (n.message or "")):lower()
+		if hay:find("security", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 local function record(n)
-	if ignored_titles[n.title or ""] then
+	if is_ignored(n) then
 		return
 	end
 	local existing
