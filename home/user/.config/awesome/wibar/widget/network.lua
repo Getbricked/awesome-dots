@@ -4,21 +4,14 @@ local theme = require("themes.theme")
 local palette = require("themes.mocha")
 local wifi = require("ui.wifi")
 
-local font = theme.font
 local network_icon = theme.glyph()
-local network_text = wibox.widget.textbox()
-network_text.font = font
-local network_pill, network_bg = theme.pill(
-	wibox.widget({ network_icon, network_text, layout = wibox.layout.fixed.horizontal }),
-	palette.sky.hex .. "33"
-)
+local network_pill, network_bg = theme.pill(network_icon, palette.sky.hex .. "33")
 
 local wifi_icons = { "\u{F091F}", "\u{F0922}", "\u{F0925}", "\u{F0928}" }
 local ethernet_icon = "\u{F0200}"
 local disconnected_icon = "\u{F092E}"
-local function set(glyph, color, text)
+local function set(glyph, color)
 	network_icon:set(glyph, color)
-	network_text.text = text and (" " .. text) or ""
 	network_bg.bg = color .. "33"
 end
 
@@ -39,8 +32,7 @@ local function get_wifi_info()
 				else
 					idx = 1
 				end
-				-- trim: SSIDs can carry stray spaces (e.g. "🐧 "), which show as a gap
-				set(wifi_icons[idx], palette.sky.hex, (ssid:gsub("^%s+", ""):gsub("%s+$", "")))
+				set(wifi_icons[idx], palette.sky.hex)
 			else
 				set(disconnected_icon, palette.red.hex)
 			end

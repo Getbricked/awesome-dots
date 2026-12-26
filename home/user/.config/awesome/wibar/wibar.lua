@@ -73,11 +73,12 @@ screen.connect_signal("request::desktop_decoration", function(s)
 					layout = wibox.layout.fixed.horizontal,
 					powerdaemon,
 					(theme.pill(s.mytaglist, theme.focus .. "33")),
+					kdeconnect_widget,
+					volume_widget,
 				},
 				nil,
 				{
 					layout = wibox.layout.fixed.horizontal,
-					volume_widget,
 					tray_widget,
 					{ -- fallback for XEmbed-only apps; no gap while it's empty
 						wibox.widget.systray(),
@@ -85,7 +86,6 @@ screen.connect_signal("request::desktop_decoration", function(s)
 						draw_empty = false,
 						widget = wibox.container.margin,
 					},
-					kdeconnect_widget,
 					bluetooth_widget,
 					network_widget,
 					battery,

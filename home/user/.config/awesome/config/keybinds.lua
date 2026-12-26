@@ -26,6 +26,7 @@ local notifications = require("lib.notifications")
 local media = require("lib.media")
 local window = require("lib.window")
 local tag_switcher = require("ui.tag_switcher")
+local screenshot = require("lib.screenshot")
 
 -- Switchers (hold modifier, Tab cycles, release picks)
 tag_switcher.tags({ super })
@@ -286,29 +287,14 @@ keyboard.append_global_keybindings({
 	}),
 
 	-- Screenshot
+	key({}, "Print", function()
+		screenshot.fullscreen()
+	end),
+	key({ super, ctrl }, "s", function()
+		screenshot.fullscreen()
+	end),
 	key({ super, shift }, "s", function()
-		spawn.with_shell("systemctl --user stop clipmenud.service")
-		local ss = awful.screenshot({
-			interactive = true,
-			directory = "/tmp",
-		})
-
-		ss:connect_signal("file::saved", function(_, file_path)
-			spawn.with_shell(
-				"xclip -selection clipboard -t image/png -i '" .. file_path .. "' && rm '" .. file_path .. "'"
-			)
-
-			gears.timer.start_new(1, function()
-				spawn.with_shell("systemctl --user start clipmenud.service")
-				return false
-			end)
-		end)
-
-		ss:connect_signal("snipping::cancelled", function()
-			spawn.with_shell("systemctl --user start clipmenud.service")
-		end)
-
-		ss:refresh()
+		screenshot.interactive()
 	end),
 
 	-- Hardware / media keys

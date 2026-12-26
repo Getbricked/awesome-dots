@@ -11,6 +11,7 @@ local weather = require("ui.weather")
 local notes = require("lib.notes")
 local daily_notes = require("lib.daily_notes")
 local settings = require("config.settings")
+local screenshot = require("lib.screenshot")
 
 local lockscreen = {
 	visible = false,
@@ -18,6 +19,15 @@ local lockscreen = {
 	password_widget = nil,
 	keygrabber = nil,
 }
+
+local function has_mod(modifiers, name)
+	for _, m in ipairs(modifiers or {}) do
+		if m == name then
+			return true
+		end
+	end
+	return false
+end
 
 local media_actions = {
 	["XF86AudioPlay"] = function()
@@ -934,6 +944,7 @@ function lockscreen.show()
 	end
 
 	lockscreen.visible = true
+	lockscreen.paused = false
 
 	-- Close anything a popup may have left open above the lock.
 	for _, name in ipairs({
@@ -1051,6 +1062,73 @@ function lockscreen.show()
 		end,
 	})
 
+	local function start_keygrabber()
+		if not lockscreen.keygrabber or lockscreen.paused or not lockscreen.visible then
+			return
+		end
+		pcall(function()
+			lockscreen.keygrabber:start()
+		end)
+		if lockscreen.keygrabber.grabber then
+			return
+		end
+		-- Another client still holds the keyboard; retry shortly.
+		gears.timer.start_new(0.5, function()
+			if not lockscreen.visible or not lockscreen.keygrabber or lockscreen.paused then
+				return false
+			end
+			pcall(function()
+				lockscreen.keygrabber:start()
+			end)
+			return lockscreen.keygrabber.grabber == nil
+		end)
+	end
+
+	local function resume_keygrabber()
+		if not lockscreen.visible or lockscreen.paused then
+			return
+		end
+		start_keygrabber()
+		local t = lockscreen.monitor_off_timer
+		if t then
+			if t.started then
+				t:again()
+			else
+				t:start()
+			end
+		end
+	end
+
+	local function interactive_screenshot()
+		lockscreen.paused = true
+		if lockscreen.monitor_off_timer then
+			lockscreen.monitor_off_timer:stop()
+		end
+		if lockscreen.keygrabber then
+			pcall(function()
+				lockscreen.keygrabber:stop()
+			end)
+		end
+		local resumed = false
+		local function resume()
+			if resumed then
+				return
+			end
+			resumed = true
+			gears.timer.delayed_call(function()
+				lockscreen.paused = false
+				resume_keygrabber()
+			end)
+		end
+		local ok, ss = pcall(screenshot.interactive)
+		if not ok or not ss then
+			resume()
+			return
+		end
+		ss:connect_signal("snipping::cancelled", resume)
+		ss:connect_signal("file::saved", resume)
+	end
+
 	lockscreen.keygrabber = awful.keygrabber({
 		autostart = false,
 		stop_key = nil,
@@ -1064,7 +1142,13 @@ function lockscreen.show()
 					t:start()
 				end
 			end
-			if media_actions[key] then
+			if key == "Print" then
+				screenshot.fullscreen()
+			elseif key:lower() == "s" and has_mod(modifiers, "Mod4") and has_mod(modifiers, "Shift") then
+				interactive_screenshot()
+			elseif key:lower() == "s" and has_mod(modifiers, "Mod4") and has_mod(modifiers, "Control") then
+				screenshot.fullscreen()
+			elseif media_actions[key] then
 				media_actions[key]()
 			elseif key == "BackSpace" then
 				if #lockscreen.password > 0 then
@@ -1082,6 +1166,9 @@ function lockscreen.show()
 			end
 		end,
 		stop_callback = function(self)
+			if lockscreen.paused then
+				return
+			end
 			naughty.notification({
 				title = "Session Manager",
 				message = "Welcome back " .. os.getenv("USER"),
@@ -1090,24 +1177,14 @@ function lockscreen.show()
 			awful.spawn({ "physlock", "-L" })
 		end,
 		start_callback = function(self)
+			if lockscreen.paused then
+				return
+			end
 			awful.spawn({ "physlock", "-l" })
 		end,
 	})
 
-	pcall(function()
-		lockscreen.keygrabber:start()
-	end)
-	if not lockscreen.keygrabber.grabber then
-		-- Another client still holds the keyboard; retry shortly.
-		gears.timer.start_new(0.5, function()
-			if lockscreen.visible and lockscreen.keygrabber and not lockscreen.keygrabber.grabber then
-				pcall(function()
-					lockscreen.keygrabber:start()
-				end)
-			end
-			return false
-		end)
-	end
+	start_keygrabber()
 	lockscreen.monitor_off_timer:start()
 end
 
@@ -1117,6 +1194,7 @@ function lockscreen.hide()
 	end
 
 	lockscreen.visible = false
+	lockscreen.paused = false
 	if lockscreen.keygrabber then
 		pcall(function()
 			lockscreen.keygrabber:stop()

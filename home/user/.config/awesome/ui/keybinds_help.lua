@@ -76,6 +76,7 @@ local sections_right = {
 		{ "Sleep", "Suspend" },
 	} },
 	{ "Screen Capture", {
+		{ "Print / Mod + Ctrl + s", "Fullscreen screenshot (clipboard)" },
 		{ "Mod + Shift + s", "Interactive screenshot (clipboard)" },
 	} },
 	{ "System", {

@@ -5,7 +5,7 @@ return {
 	tag = false, -- tag switch slide
 	calendar = false, -- calendar dropdown slide
 	daily_notes = false, -- daily notes dropdown slide
-	popup = true, -- dashboard / notification center
+	popup = false, -- dashboard / notification center
 
 	speed = 0.35, -- layout tween factor: lower = slower/smoother, higher = snappier
 	interval = 0.016, -- tick length in seconds (also the popup frame rate)
