@@ -35,6 +35,7 @@ local ignored_titles = {
 	["Mic unmuted"] = true,
 	["Now Playing"] = true,
 	Layout = true,
+	["Wallpaper Changed"] = true,
 }
 
 local function record(n)
