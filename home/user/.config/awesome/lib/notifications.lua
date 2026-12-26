@@ -28,7 +28,19 @@ local function history_changed()
 	awesome.emit_signal("notifications::count", #M.history)
 end
 
+local ignored_titles = {
+	Brightness = true,
+	Volume = true,
+	["Mic muted"] = true,
+	["Mic unmuted"] = true,
+	["Now Playing"] = true,
+	Layout = true,
+}
+
 local function record(n)
+	if ignored_titles[n.title or ""] then
+		return
+	end
 	local existing
 	for i, e in ipairs(M.history) do
 		if e.id == n.id then
