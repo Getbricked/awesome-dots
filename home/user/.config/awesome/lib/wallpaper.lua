@@ -78,20 +78,12 @@ function M.select()
 	awful.spawn.easy_async_with_shell(
 		"find "
 			.. settings.wallpaper.dir
-			.. " -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%f\\0icon\\037%p\\n' | sort | env ROFI_PNG_OUTPUT=/tmp/rofi-screenshot.png rofi -dmenu -i -show-icons -theme wallpaper.rasi "
+			.. " -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%f\\0icon\\037%p\\n' | sort | rofi -dmenu -i -show-icons -theme wallpaper.rasi "
 			.. "-kb-move-char-back 'Control+b' -kb-move-char-forward 'Control+f' "
 			.. "-kb-row-left 'Left,Control+Page_Up' -kb-row-right 'Right,Control+Page_Down' "
-			.. "-kb-screenshot 'Print,Super+Control+s' "
-			.. "-kb-custom-1 'Super+S' "
-			.. "-on-screenshot-taken '" .. home .. "/.config/awesome/scripts/rofi-screenshot.sh' "
-			.. "-p '" .. prompt .. "'; rc=$?; printf '\\n__ROFI_EXIT__%s\\n' \"$rc\"",
+			.. "-p '" .. prompt .. "'",
 		function(stdout)
-			local body, code = (stdout or ""):match("^(.*)\n__ROFI_EXIT__(%d+)%s*$")
-			if code == "10" then
-				require("lib.screenshot").interactive()
-				return
-			end
-			local pic = (body or stdout or ""):gsub("%s+$", "")
+			local pic = stdout:gsub("%s+$", "")
 			if pic == "" then
 				return
 			end
