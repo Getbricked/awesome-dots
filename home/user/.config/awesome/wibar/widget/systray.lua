@@ -147,7 +147,7 @@ local function relayout()
 	local any = false
 	for _, key in ipairs(order) do
 		local item = items[key]
-		if item and item.widget and item.status ~= "Passive" then
+		if item and item.widget and item.status ~= "Passive" and not item.hidden then
 			icons_layout:add(item.widget)
 			any = true
 		end
@@ -287,6 +287,9 @@ local function refresh(item)
 			item.status = p.Status
 			item.menu = p.Menu
 			item.item_is_menu = p.ItemIsMenu
+			-- KDE Connect has its own battery tray next to this one
+			item.hidden = (p.Id or ""):match("^KDE Connect") ~= nil
+				or item.service == "org.kde.kdeconnect-indicator"
 			local attention = p.Status == "NeedsAttention"
 			local icon = (attention and icon_from_name(p.AttentionIconName, p.IconThemePath))
 				or (attention and pixmap_surface(p.AttentionIconPixmap))

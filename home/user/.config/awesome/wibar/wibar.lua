@@ -18,6 +18,7 @@ local calendar = require("ui.calendar")
 local dashboard = require("ui.dashboard")
 local notif_widget = require("wibar.widget.notification")
 local tray_widget = require("wibar.widget.systray")
+local kdeconnect_widget = require("wibar.widget.kdeconnect")
 
 local mytextclock = wibox.widget.textclock()
 mytextclock:connect_signal("button::press", function(_, _, _, button)
@@ -84,6 +85,7 @@ screen.connect_signal("request::desktop_decoration", function(s)
 						draw_empty = false,
 						widget = wibox.container.margin,
 					},
+					kdeconnect_widget,
 					bluetooth_widget,
 					network_widget,
 					battery,

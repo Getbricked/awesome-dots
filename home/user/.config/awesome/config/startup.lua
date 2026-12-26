@@ -19,6 +19,4 @@ awesome.connect_signal("startup", function()
 	spawn(os.getenv("HOME") .. "/.screenlayout/default.sh")
 
 	nightmode.restore()
-
-	spawn.with_shell("kdeconnect-indicator &")
 end)
