@@ -1,0 +1,8 @@
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+export SDL_IM_MODULE=fcitx
+export GLFW_IM_MODULE=ibus
+
+# Disable X's 10 minute screen blanking (Awesome's idle_timer.lua handles idle)
+xset s off dpms 0 0 0
