@@ -1181,6 +1181,8 @@ function lockscreen.show()
 
 	start_keygrabber()
 	lockscreen.monitor_off_timer:start()
+	-- Blank again if the mouse wakes the monitor (the timer only sees keys)
+	awful.spawn("xset dpms 30 30 30", false)
 end
 
 function lockscreen.hide()
@@ -1190,6 +1192,7 @@ function lockscreen.hide()
 
 	lockscreen.visible = false
 	lockscreen.paused = false
+	awful.spawn("xset dpms 0 0 0", false)
 	if lockscreen.keygrabber then
 		pcall(function()
 			lockscreen.keygrabber:stop()

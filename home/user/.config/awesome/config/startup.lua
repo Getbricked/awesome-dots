@@ -9,6 +9,8 @@ awesome.connect_signal("startup", function()
 		single_shot = true,
 		callback = function()
 			spawn.with_shell("xset r rate 300 50")
+			-- X's own blanking ignores media playback; lib/idle_timer.lua decides instead
+			spawn.with_shell("xset s off dpms 0 0 0")
 		end,
 	})
 
