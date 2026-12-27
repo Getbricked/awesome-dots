@@ -28,7 +28,7 @@ local sections_left = {
 		{ "Mod + q", "Close window gracefully" },
 		{ "Mod + Shift + q", "Force kill window (SIGKILL)" },
 		{ "Mod + space", "Toggle floating / centered" },
-		{ "Mod + Shift + space", "Cycle tiling layouts" },
+		{ "Mod + Ctrl + space", "Cycle tiling layouts" },
 		{ "Mod + s", "Stream-park current tag" },
 	} },
 	{ "Focus & Navigation", {
@@ -48,7 +48,7 @@ local sections_left = {
 	{ "Mouse", {
 		{ "", "Right-click on desktop: app launcher (rofi)" },
 		{ "", "Left-click date/time: calendar" },
-		{ "", "Right-click date/time: notification center" },
+		{ "", "Right-click date/time: dashboard" },
 		{ "", "Scroll on desktop: previous/next tag" },
 		{ "", "Mod + Left click: move window" },
 		{ "", "Mod + Right click: resize window" },
@@ -76,7 +76,7 @@ local sections_right = {
 		{ "Sleep", "Suspend" },
 	} },
 	{ "Screen Capture", {
-		{ "Print / Mod + Ctrl + s", "Fullscreen screenshot (clipboard)" },
+		{ "Print Sc / Mod + Ctrl + s", "Fullscreen screenshot (clipboard)" },
 		{ "Mod + Shift + s", "Interactive screenshot (clipboard)" },
 	} },
 	{ "System", {

@@ -25,7 +25,7 @@ Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhkt
 | `Mod + d` | Application launcher (rofi drun) |
 | `Mod + Alt + v` | Clipboard manager (clipmenu via rofi) |
 | `Mod + e` | File manager (thunar) |
-| `Mod + b` | Browser (default browser) |
+| `Mod + b` | Browser (about:blank) |
 | `Mod + v` | Volume control (pavucontrol) |
 | `Mod + a` | Dashboard |
 | `Mod + c` | Calendar |
@@ -41,7 +41,7 @@ Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhkt
 | `Mod + q` | Close window gracefully |
 | `Mod + Shift + q` | Force kill window (SIGKILL) |
 | `Mod + space` | Toggle floating / centered |
-| `Mod + Shift + space` | Cycle tiling layouts |
+| `Mod + Ctrl + space` | Cycle tiling layouts |
 | `Mod + s` | Stream-park current tag (keep windows mapped across tags) |
 
 ### Focus & Navigation
@@ -104,6 +104,7 @@ Lockscreen + Screenshot + Dashboard inspired by [Nanoka](https://github.com/nhkt
 
 | Key | Action |
 |---|---|
+| `Print Sc / Mod + Ctrl + s` | Fullscreen screenshot (copied to clipboard) |
 | `Mod + Shift + s` | Interactive screenshot (copied to clipboard) |
 
 ### System

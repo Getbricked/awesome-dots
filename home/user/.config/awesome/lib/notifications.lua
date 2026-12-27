@@ -39,20 +39,22 @@ local ignored_titles = {
 	Security = true,
 }
 
+local function is_kde_security(n)
+	local app = (n.app_name or ""):lower()
+	local is_kde = app:find("kde connect", 1, true) or app:find("kdeconnect", 1, true)
+	if not is_kde then
+		return false
+	end
+	local hay = ((n.title or "") .. " " .. (n.message or "")):lower()
+	return hay:find("security", 1, true) ~= nil
+end
+
 local function is_ignored(n)
 	local title = (n.title or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if ignored_titles[title] then
 		return true
 	end
-	local app = (n.app_name or ""):lower()
-	local is_kde = app:find("kde connect", 1, true) or app:find("kdeconnect", 1, true)
-	if is_kde then
-		local hay = (title .. " " .. (n.message or "")):lower()
-		if hay:find("security", 1, true) then
-			return true
-		end
-	end
-	return false
+	return is_kde_security(n)
 end
 
 local function record(n)
@@ -142,6 +144,9 @@ rnotification.connect_signal("request::rules", function()
 end)
 
 naughty.connect_signal("request::display", function(n)
+	if is_kde_security(n) then
+		return
+	end
 	record(n)
 	n:connect_signal("destroyed", function(_, reason)
 		if reason == naughty.notification_closed_reason.dismissed_by_user then
