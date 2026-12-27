@@ -10,6 +10,7 @@ thunar
 xdg-utils
 physlock
 xprintidle
+playerctl
 fcitx5
 brightnessctl
 pulseaudio-utils
