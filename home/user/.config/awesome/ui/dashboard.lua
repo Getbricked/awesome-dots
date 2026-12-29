@@ -35,7 +35,7 @@ end
 local function create_name_widget()
 	return wibox.widget({
 		{
-			text = "Hello Aki",
+			text = "Hello " .. (os.getenv("USER") or ""),
 			font = "Maple Mono NF CN 18",
 			halign = "center",
 			widget = wibox.widget.textbox,
@@ -434,7 +434,9 @@ local function create_power_grid()
 		end),
 		create_round_button("", palette.red.hex, { "systemctl", "poweroff" }),
 		create_round_button("󰜉", palette.yellow.hex, { "systemctl", "reboot" }),
-		create_round_button("󰍃", palette.green.hex, { "loginctl", "terminate-user", os.getenv("USER") }),
+		create_round_button("󰍃", palette.green.hex, function()
+			awesome.quit()
+		end),
 	}
 
 	for _, btn in ipairs(btn_lists) do

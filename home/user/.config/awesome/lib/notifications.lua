@@ -37,6 +37,7 @@ local ignored_titles = {
 	Layout = true,
 	["Wallpaper Changed"] = true,
 	Security = true,
+	["Stream-park"] = true,
 }
 
 local function is_kde_security(n)
